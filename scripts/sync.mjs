@@ -140,7 +140,7 @@ if (existsSync(join(source, trendsPath, "manifest.json"))) {
   const observations = await readJson(`${trendsPath}/observations.json`);
   const news = await readJson(`${trendsPath}/news.json`);
   const hasBaseline = observations.some((row) => "baselineRatio" in row);
-  const cell = (text) => String(text).replaceAll("|", "\\|");
+  const cell = (text) => String(text).replace(/[\\`*_[\]<>|]/g, (character) => `\\${character}`);
   const languages = ["en", "pt", "es", "ja", "de", "fr"];
   const section = (language) => {
     const rows = observations.filter((row) => row.scope === "language" && row.language === language);
