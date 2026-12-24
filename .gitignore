@@ -1,0 +1,35 @@
+# build output
+dist/
+# generated types
+.astro/
+
+# dependencies
+node_modules/
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+
+# environment variables
+.env
+.env.production
+
+# macOS-specific files
+.DS_Store
+
+# generated from the Panorama release by scripts/sync.mjs
+.cache/
+src/content/docs/docs/api.md
+src/content/docs/docs/recipes.md
+src/content/docs/docs/cli.md
+src/content/docs/docs/agents.md
+src/content/docs/docs/changelog.md
+src/content/docs/docs/trust/
+src/content/docs/docs/datasets/
+src/content/docs/this-week.md
+src/highlights.json
+src/release.json
+public/llms.txt

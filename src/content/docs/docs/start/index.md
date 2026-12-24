@@ -1,0 +1,28 @@
+---
+title: Start here
+description: What Panorama is, what it is not, and where to go next.
+editUrl: false
+---
+
+Panorama is an npm package of reference data: countries and territories, states and cities, names in 104 languages, time zones, Brazilian PTAX exchange rates, European regional population and the week's trends on Wikipedia and in the news. The data lives inside the package, so queries need no network and no key, and every dataset carries its source, import date, license and the attribution to keep.
+
+```sh
+npm install @getpanorama/data
+```
+
+Node.js 18.20 or later with `import`, and `require()` from Node.js 20.19. Zero dependencies.
+
+## Choose your path
+
+- **[JavaScript and TypeScript](/docs/start/js/):** forms, internationalization, cities on demand, exchange rates.
+- **[AI assistants](/docs/start/ai/):** the MCP server, for Claude, Cursor and other clients.
+- **[Spreadsheets and newsrooms](/docs/start/sheets/):** the CSV files attached to each release, and the weekly trends.
+- **[Python and other languages](/docs/start/python/):** the JSON and CSV files, with their schemas.
+
+## What it is not
+
+- Not live data: each dataset is a dated snapshot, refreshed with new versions of the package.
+- Not every place on Earth: cities are the places over 1,000 inhabitants, plus division seats.
+- Not a chart library: Panorama ships data and context, and you draw it.
+
+When another package fits better, the [API reference](/docs/api/#when-another-package-fits-better) says which.

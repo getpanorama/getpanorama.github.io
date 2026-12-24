@@ -1,0 +1,188 @@
+// Generates the documentation pages from the Panorama repository at its latest release tag, so the site always
+// documents the version people install. Handwritten pages (landing, start guides) live in src/content/docs; the
+// generated ones go to src/content/docs/docs/{api,cli,...}, src/content/docs/docs/datasets and this-week, and are not
+// committed. Usage: node scripts/sync.mjs [--source <checkout>] (default: clone the latest v* tag into .cache).
+import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { dirname, join, posix, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const repository = "https://github.com/getpanorama/panorama";
+const { values } = parseArgs({ options: { source: { type: "string" } } });
+
+const git = (...args) => execFileSync("git", ["-c", "advice.detachedHead=false", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+const latestTag = () => git("ls-remote", "--tags", "--refs", repository, "v*").split("\n")
+  .map((line) => line.split("refs/tags/")[1]).filter((tag) => /^v\d+\.\d+\.\d+$/.test(tag))
+  .sort((a, b) => a.slice(1).split(".").map(Number).reduce((order, part, index) => order || part - b.slice(1).split(".").map(Number)[index], 0)).at(-1);
+
+let source = values.source && resolve(values.source);
+let tag;
+if (!source) {
+  tag = latestTag();
+  if (!tag) throw new Error("No release tag found.");
+  source = join(root, ".cache", "panorama");
+  await rm(source, { recursive: true, force: true });
+  git("clone", "--quiet", "--depth", "1", "--branch", tag, repository, source);
+} else {
+  tag = git("-C", source, "describe", "--tags", "--exact-match");
+}
+const version = tag.slice(1);
+const read = (path) => readFile(join(source, path), "utf8");
+const readJson = async (path) => JSON.parse(await read(path));
+const blob = (path) => `${repository}/blob/${tag}/${path}`;
+
+const content = join(root, "src/content/docs");
+const generated = join(content, "docs");
+for (const directory of ["api", "cli", "agents", "recipes", "changelog", "trust", "datasets"].map((name) => join(generated, name))) await rm(directory, { recursive: true, force: true });
+await rm(join(content, "this-week.md"), { force: true });
+
+// Repository documents and the routes they become. Links to anything else point to GitHub at the same tag.
+const pages = {
+  "docs/public-api.md": { route: "docs/api", title: "API reference", description: "Every entry point, function, type and record of the package." },
+  "docs/recipes.md": { route: "docs/recipes", title: "Recipes", description: "Small, complete examples for common tasks." },
+  "docs/cli.md": { route: "docs/cli", title: "CLI and MCP", description: "The command line, and the MCP server for AI assistants." },
+  "docs/agents.md": { route: "docs/agents", title: "For AI agents", description: "How agents should query Panorama and cite it." },
+  "docs/data-trust.md": { route: "docs/trust/transparency", title: "Data transparency", description: "Versions, hashes and sources of every dataset, and how to check them." },
+  "DATA-LICENSES.md": { route: "docs/trust/licenses", title: "Data licenses", description: "What each source allows, and the attribution to keep." },
+  "docs/VERSIONING.md": { route: "docs/trust/versioning", title: "Versioning", description: "How the package and the datasets are versioned." },
+  "CHANGELOG.md": { route: "docs/changelog", title: "Changelog", description: "What changed in each version." },
+};
+const routeOf = new Map(Object.entries(pages).map(([path, page]) => [path, `/${page.route}/`]));
+
+function rewriteLinks(markdown, from) {
+  return markdown.replace(/\]\(([^)\s]+)\)/g, (match, target) => {
+    if (/^(https?:|mailto:|#)/.test(target)) return match;
+    const [path, anchor] = target.split("#");
+    const resolved = posix.normalize(posix.join(posix.dirname(from), path));
+    const route = routeOf.get(resolved);
+    if (route) return `](${route}${anchor ? `#${anchor}` : ""})`;
+    return `](${blob(resolved)}${anchor ? `#${anchor}` : ""})`;
+  });
+}
+const frontmatter = (fields) => `---\n${Object.entries(fields).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join("\n")}\n---\n\n`;
+const write = async (route, fields, body) => {
+  const file = join(content, `${route}.md`);
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, frontmatter(fields) + body.trimStart());
+};
+
+for (const [path, page] of Object.entries(pages)) {
+  // The page title replaces the document's own H1.
+  const body = rewriteLinks((await read(path)).replace(/^# .*\n/, ""), path);
+  await write(page.route, { title: page.title, description: page.description, editUrl: false }, `> Documents version ${version}. [Source on GitHub](${blob(path)}).\n\n${body}`);
+}
+
+// Dataset pages: manifest (source, period, limits) + schema catalog (fields) + the package catalog (subpath, CSVs).
+const catalog = await readJson("schemas/catalog.json");
+const publicCatalog = await read("src/public-catalog.ts");
+const manifestVariables = new Map([...publicCatalog.matchAll(/import (\w+) from "\.\.\/(datasets\/[^"]+\/manifest\.json)"/g)].map(([, name, path]) => [name, path]));
+const rows = [...publicCatalog.matchAll(/\[(\w+) as Manifest, "([^"]+)", \[([^\]]*)\]\]/g)].map(([, variable, subpath, files]) => ({
+  manifestPath: manifestVariables.get(variable), subpath, downloads: [...files.matchAll(/"([^"]+)"/g)].map(([, file]) => file),
+}));
+if (!rows.length || rows.some((row) => !row.manifestPath)) throw new Error("Could not read the dataset rows of src/public-catalog.ts; update scripts/sync.mjs.");
+const datasets = [];
+for (const row of rows) {
+  const manifest = await readJson(row.manifestPath);
+  const resource = catalog.resources.find((candidate) => candidate.name === manifest.id);
+  if (!resource) throw new Error(`No schema for ${manifest.id}.`);
+  const sources = manifest.sources ?? (manifest.source ? [manifest.source] : []);
+  const counts = Object.entries(manifest.counts ?? {}).filter(([, value]) => typeof value === "number");
+  const period = manifest.referencePeriod && typeof manifest.referencePeriod === "object" ? `${manifest.referencePeriod.from} to ${manifest.referencePeriod.to}` : manifest.referencePeriod;
+  const fieldType = (field) => `${field.type}${field.nullable ? " or null" : ""}`;
+  const body = [
+    `> Dataset \`${manifest.id}\` ${manifest.datasetVersion}, in package version ${version}.`,
+    "",
+    "| | |", "|---|---|",
+    `| Import | \`${row.subpath}\` |`,
+    `| Version | ${manifest.datasetVersion} |`,
+    `| Imported | ${manifest.importedAt.slice(0, 10)} |`,
+    ...(period ? [`| Reference period | ${period} |`] : []),
+    ...counts.map(([key, value]) => `| ${key} | ${value.toLocaleString("en-US")} |`),
+    `| Content hash | \`${manifest.contentSha256.slice(0, 16)}…\` |`,
+    "",
+    "## Sources and attribution",
+    "",
+    ...sources.flatMap((item) => [
+      `- **${item.url ? `[${item.name}](${item.url})` : item.name}**: ${item.license}${item.licenseUrl ? ` ([terms](${item.licenseUrl}))` : ""}.`,
+      ...(item.attribution ? [`  Attribution: “${item.attribution}”`] : []),
+    ]),
+    "",
+    "## Fields",
+    "",
+    `Primary key: ${resource.primaryKey.map((key) => `\`${key}\``).join(", ")}.${(resource.foreignKeys ?? []).map((key) => ` \`${key.fields.join(", ")}\` refers to \`${key.reference.resource}\`.`).join("")}`,
+    "",
+    "| Field | Type | Required |", "|---|---|---|",
+    ...resource.fields.map((field) => `| \`${field.name}\` | ${fieldType(field)} | ${field.required ? "yes" : "no"} |`),
+    "",
+    ...(manifest.transformations?.length ? ["## How it is made", "", ...manifest.transformations.map((line) => `- ${line}`), ""] : []),
+    ...(manifest.limitations?.length ? ["## Limitations", "", ...manifest.limitations.map((line) => `- ${line}`), ""] : []),
+    ...(row.downloads.length ? ["## Spreadsheets", "", ...row.downloads.map((file) => `- [${file}](${repository}/releases/download/${tag}/${file})`), "", "UTF-8, `;` between columns, comma decimals, Portuguese column names. Keep `LICENCAS.md`, attached to the same Release, with the files.", ""] : []),
+    `The manifest is at [${row.manifestPath}](${blob(row.manifestPath)}).`,
+  ].join("\n");
+  datasets.push({ id: manifest.id, name: manifest.name, subpath: row.subpath });
+  await write(`docs/datasets/${manifest.id}`, { title: manifest.id, description: manifest.name, editUrl: false }, body);
+}
+await write("docs/datasets/index", { title: "Datasets", description: "Every dataset in the package, with its source and license.", editUrl: false }, [
+  `Version ${version} ships ${datasets.length} datasets. Each page lists the source, license, attribution, fields and limitations, taken from the dataset's manifest and schema.`,
+  "",
+  "| Dataset | What it is | Import |", "|---|---|---|",
+  ...datasets.map((dataset) => `| [\`${dataset.id}\`](/docs/datasets/${dataset.id}/) | ${dataset.name} | \`${dataset.subpath}\` |`),
+].join("\n"));
+
+// This week: the trends rows as tables. Data, not charts.
+const trendsPath = "datasets/trends/weekly-trends";
+if (existsSync(join(source, trendsPath, "manifest.json"))) {
+  const trendsManifest = await readJson(`${trendsPath}/manifest.json`);
+  const observations = await readJson(`${trendsPath}/observations.json`);
+  const news = await readJson(`${trendsPath}/news.json`);
+  const hasBaseline = observations.some((row) => "baselineRatio" in row);
+  const cell = (text) => String(text).replaceAll("|", "\\|");
+  const languages = ["en", "pt", "es", "ja", "de", "fr"];
+  const section = (language) => {
+    const rows = observations.filter((row) => row.scope === "language" && row.language === language);
+    const ordered = hasBaseline ? [...rows].filter((row) => row.baselineRatio !== null).sort((a, b) => b.baselineRatio - a.baselineRatio).slice(0, 10) : rows.slice(0, 10);
+    return [
+      `### ${language}.wikipedia`, "",
+      hasBaseline ? "| Article | Views this week | Usual week | × usual |" : "| # | Article | Views |",
+      hasBaseline ? "|---|---:|---:|---:|" : "|---:|---|---:|",
+      ...ordered.map((row) => hasBaseline
+        ? `| [${cell(row.title)}](${row.url}) | ${row.weeklyViews[4].toLocaleString("en-US")} | ${Math.round(row.weeklyViews.slice(0, 4).reduce((a, b) => a + b, 0) / 4).toLocaleString("en-US")} | ${row.baselineRatio} |`
+        : `| ${row.rank} | [${cell(row.title)}](${row.url}) | ${row.views.toLocaleString("en-US")} |`),
+      "",
+    ].join("\n");
+  };
+  const covered = (hasBaseline ? [...news].filter((row) => row.articles >= 5000 && row.baselineRatio !== null).sort((a, b) => b.baselineRatio - a.baselineRatio) : news).slice(0, 10);
+  await write("this-week", { title: "This week", description: "What the world read and what the news covered, as data.", editUrl: false, tableOfContents: false }, [
+    `Week of ${trendsManifest.referencePeriod.from} to ${trendsManifest.referencePeriod.to}, from \`@getpanorama/data/trends\` ${version}. ${hasBaseline ? "Sorted by how far each row is from its usual level: the reference week divided by the average of the four weeks before." : "The most read articles of the week."}`,
+    "",
+    "The lists show what people read, including adult, violent and crime topics, as the sources report them.",
+    "",
+    "## Wikipedia", "",
+    ...languages.map(section),
+    "## News attention", "",
+    hasBaseline ? "| Country | Articles this week | × usual | Average tone |" : "| Country | Articles | Average tone |",
+    hasBaseline ? "|---|---:|---:|---:|" : "|---|---:|---:|",
+    ...covered.map((row) => hasBaseline ? `| ${row.countryCode} | ${row.articles.toLocaleString("en-US")} | ${row.baselineRatio} | ${row.averageTone} |` : `| ${row.countryCode} | ${row.articles.toLocaleString("en-US")} | ${row.averageTone} |`),
+    "",
+    "Pageview data from the Wikimedia Foundation (CC0). News event data from the [GDELT Project](https://www.gdeltproject.org/).",
+  ].join("\n"));
+}
+
+// Three rows for the landing page: what stands out this week, or the most read when there is no baseline yet.
+let highlights = { week: null, rows: [] };
+if (existsSync(join(source, trendsPath, "observations.json"))) {
+  const trendsManifest = await readJson(`${trendsPath}/manifest.json`);
+  const observations = (await readJson(`${trendsPath}/observations.json`)).filter((row) => row.scope === "language");
+  const withBaseline = observations.filter((row) => typeof row.baselineRatio === "number" && row.weeklyViews?.[4] >= 20_000);
+  const picked = withBaseline.length
+    ? [...withBaseline].sort((a, b) => b.baselineRatio - a.baselineRatio).slice(0, 3)
+    : observations.filter((row) => row.rank === 1 && ["en", "pt", "ja"].includes(row.language));
+  highlights = { week: trendsManifest.referencePeriod, rows: picked.map((row) => ({ language: row.language, title: row.title, url: row.url, views: row.weeklyViews?.[4] ?? row.views, baselineRatio: row.baselineRatio ?? null })) };
+}
+await writeFile(join(root, "src/highlights.json"), `${JSON.stringify(highlights, null, 2)}\n`);
+await cp(join(source, "llms.txt"), join(root, "public/llms.txt"));
+await writeFile(join(root, "src/release.json"), `${JSON.stringify({ version, tag }, null, 2)}\n`);
+console.log(`Synced ${Object.keys(pages).length} documents, ${datasets.length} datasets and the trends from ${tag}.`);

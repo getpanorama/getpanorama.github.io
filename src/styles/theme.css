@@ -1,0 +1,38 @@
+/* One brand pink, #DF2A87, on light and dark (about 4.35:1 on both): marks, buttons and large text.
+   Body links use a deeper or lighter tint of the same hue so small text keeps WCAG AA contrast. */
+:root {
+  --sl-color-accent-low: #3a0d24;
+  --sl-color-accent: #df2a87;
+  --sl-color-accent-high: #f5a3cb;
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #eef0f2;
+  --sl-color-gray-2: #c4c9cf;
+  --sl-color-gray-3: #8b939c;
+  --sl-color-gray-4: #545b63;
+  --sl-color-gray-5: #30353b;
+  --sl-color-gray-6: #1c2024;
+  --sl-color-black: #0d1117;
+  --sl-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sl-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --pn-pink: #df2a87;
+}
+:root[data-theme="light"] {
+  --sl-color-accent-low: #fbdcec;
+  --sl-color-accent: #df2a87;
+  --sl-color-accent-high: #8c1253;
+  --sl-color-white: #0d1117;
+  --sl-color-gray-1: #1c2024;
+  --sl-color-gray-2: #30353b;
+  --sl-color-gray-3: #545b63;
+  --sl-color-gray-4: #8b939c;
+  --sl-color-gray-5: #c4c9cf;
+  --sl-color-gray-6: #eef0f2;
+  --sl-color-gray-7: #f6f7f8;
+  --sl-color-black: #ffffff;
+}
+h1, h2, h3, .hero h1 { letter-spacing: -0.02em; }
+.hero h1 { font-size: clamp(2.75rem, 7vw, 5rem); line-height: 1; font-weight: 800; }
+.sl-markdown-content a { text-underline-offset: 0.2em; }
+.sl-link-button.primary { background: var(--pn-pink); border-color: var(--pn-pink); color: #ffffff; }
+/* Bold 18 px counts as large text, so white on the brand pink (4.36:1) passes AA. */
+.sl-link-button.primary { font-weight: 700; font-size: 1.125rem; }

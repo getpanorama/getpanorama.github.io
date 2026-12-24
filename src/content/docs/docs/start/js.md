@@ -1,0 +1,54 @@
+---
+title: JavaScript and TypeScript
+description: Install the package and import only the data you need.
+editUrl: false
+---
+
+```sh
+npm install @getpanorama/data
+```
+
+Each domain has its own import, so a page that needs countries never loads cities. Records are frozen and fully typed.
+
+```ts
+import { getCountry, searchCountries, getCountriesByCallingCode } from "@getpanorama/data/global/countries";
+
+getCountry("BR")?.capital; // "Brasilia"
+searchCountries("bra").map((country) => country.codes.iso2); // Brazil first
+getCountriesByCallingCode("+351")[0]?.name; // "Portugal"
+```
+
+## Names in the user's language
+
+Names load one language at a time, on demand.
+
+```ts
+import { getCountryName, getCurrencyName } from "@getpanorama/data/global/names";
+
+await getCountryName("DE", "ja"); // "ドイツ"
+await getCurrencyName("BRL", "pt-BR"); // "Real brasileiro"
+```
+
+## Cities when you need them
+
+```ts
+import { loadCities } from "@getpanorama/data/global/cities/load";
+
+const cities = await loadCities("BR"); // Brazil's places only, loaded when you ask
+```
+
+## Exchange rates and trends
+
+```ts
+import { getCurrencyQuotes } from "@getpanorama/data/economics/ptax";
+import { getWikipediaTrends } from "@getpanorama/data/trends";
+
+getCurrencyQuotes("USD")[0]?.rateSell; // the latest PTAX closing rate, in reais
+getWikipediaTrends("pt").slice(0, 5); // last week's most read articles on pt.wikipedia
+```
+
+## Next
+
+- [Recipes](/docs/recipes/): a country select, a phone prefix field, a cascading state and city select.
+- [API reference](/docs/api/): every import, function and record, and what each import costs in bytes.
+- [Data licenses](/docs/trust/licenses/): the attribution to show in your product.

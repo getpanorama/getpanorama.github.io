@@ -1,0 +1,49 @@
+---
+title: Panorama
+description: Reference data you can cite. Countries, cities, time zones, exchange rates and weekly trends for JavaScript and TypeScript, offline, typed and sourced.
+template: splash
+editUrl: false
+hero:
+  title: The world fits.
+  tagline: Reference data you can cite. Countries, cities, time zones, exchange rates and what the world read this week, in one npm package. Offline, typed, and every dataset with its source, date and license.
+  actions:
+    - text: Get started
+      link: /docs/start/
+      variant: primary
+    - text: Browse the datasets
+      link: /docs/datasets/
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
+import ThisWeek from "../../components/ThisWeek.astro";
+
+```sh
+npm install @getpanorama/data
+```
+
+```ts
+import { getCountry } from "@getpanorama/data/global/countries";
+
+getCountry("JP"); // name, capital, currencies, languages, time zones, flag
+```
+
+<ThisWeek />
+
+## Pick your path
+
+<CardGrid>
+  <LinkCard title="JavaScript and TypeScript" description="Country lists for forms, names in 104 languages, cities on demand, exchange rates." href="/docs/start/js/" />
+  <LinkCard title="AI assistants" description="An MCP server for Claude, Cursor and others: real data with its attribution, no API key." href="/docs/start/ai/" />
+  <LinkCard title="Spreadsheets and newsrooms" description="CSV files for Excel and Google Sheets, and weekly trends compared with the usual." href="/docs/start/sheets/" />
+  <LinkCard title="Python and other languages" description="Plain JSON and CSV files, with JSON Schemas for every dataset." href="/docs/start/python/" />
+</CardGrid>
+
+## Why Panorama
+
+<CardGrid>
+  <Card title="Sourced">Every dataset ships with its source, import date, license and the attribution to keep. Nothing is scraped.</Card>
+  <Card title="Offline">No API, no key, no network at query time. The data lives in the package, versioned and hashed.</Card>
+  <Card title="Light">Import only what you use: countries without cities, one country's cities when you ask. Zero dependencies.</Card>
+  <Card title="Free and open">Apache-2.0 code, open data, published with provenance from GitHub Actions.</Card>
+</CardGrid>

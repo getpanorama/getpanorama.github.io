@@ -1,0 +1,22 @@
+{
+  "name": "panorama-site",
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "sync": "node scripts/sync.mjs",
+    "dev": "node scripts/sync.mjs && astro dev",
+    "build": "node scripts/sync.mjs && astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.4",
+    "astro": "^7.5.3"
+  },
+  "private": true,
+  "description": "Documentation site for @getpanorama/data, generated from its latest release.",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.23"
+  }
+}
