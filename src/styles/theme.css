@@ -29,6 +29,8 @@
   --sl-color-gray-6: #eef0f2;
   --sl-color-gray-7: #f6f7f8;
   --sl-color-black: #ffffff;
+  /* Starlight draws light-mode link text in the plain accent (4.36:1); use the deeper tint so small text passes AA. */
+  --sl-color-text-accent: var(--sl-color-accent-high);
 }
 h1, h2, h3, .hero h1 { letter-spacing: -0.02em; }
 .hero h1 { font-size: clamp(2.75rem, 7vw, 5rem); line-height: 1; font-weight: 800; }

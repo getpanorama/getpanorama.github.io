@@ -96,7 +96,7 @@ for (const row of rows) {
   const body = [
     `> Dataset \`${manifest.id}\` ${manifest.datasetVersion}, in package version ${version}.`,
     "",
-    "| | |", "|---|---|",
+    "| Property | Value |", "|---|---|",
     `| Import | \`${row.subpath}\` |`,
     `| Version | ${manifest.datasetVersion} |`,
     `| Imported | ${manifest.importedAt.slice(0, 10)} |`,
@@ -108,7 +108,7 @@ for (const row of rows) {
     "",
     ...sources.flatMap((item) => [
       `- **${item.url ? `[${item.name}](${item.url})` : item.name}**: ${item.license}${item.licenseUrl ? ` ([terms](${item.licenseUrl}))` : ""}.`,
-      ...(item.attribution ? [`  Attribution: “${item.attribution}”`] : []),
+      ...(item.attribution ? [`  Attribution: \`${item.attribution}\``] : []),
       ...[item.modificationNotice, item.disclaimer].filter(Boolean).map((text) => `  ${text}`),
     ]),
     "",
@@ -142,6 +142,9 @@ if (existsSync(join(source, trendsPath, "manifest.json"))) {
   const news = await readJson(`${trendsPath}/news.json`);
   const hasBaseline = observations.some((row) => "baselineRatio" in row);
   const cell = (text) => String(text).replace(/[\\`*_[\]<>|]/g, (character) => `\\${character}`);
+  const html = (text) => String(text).replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
+  const link = (row) => `<a href="${html(row.url)}" lang="${html(row.language)}">${html(row.title).replaceAll("|", "&#124;")}</a>`;
+  const ratio = (value) => value.toLocaleString("en-US", { maximumFractionDigits: value >= 100 ? 0 : 1 });
   const languages = ["en", "pt", "es", "ja", "de", "fr"];
   const section = (language) => {
     const rows = observations.filter((row) => row.scope === "language" && row.language === language);
@@ -151,8 +154,8 @@ if (existsSync(join(source, trendsPath, "manifest.json"))) {
       hasBaseline ? "| Article | Views this week | Usual week | × usual |" : "| # | Article | Views |",
       hasBaseline ? "|---|---:|---:|---:|" : "|---:|---|---:|",
       ...ordered.map((row) => hasBaseline
-        ? `| [${cell(row.title)}](${row.url}) | ${row.weeklyViews.at(-1).toLocaleString("en-US")} | ${Math.round(row.weeklyViews.slice(0, -1).reduce((a, b) => a + b, 0) / (row.weeklyViews.length - 1)).toLocaleString("en-US")} | ${row.baselineRatio} |`
-        : `| ${row.rank} | [${cell(row.title)}](${row.url}) | ${row.views.toLocaleString("en-US")} |`),
+        ? `| ${link(row)} | ${row.weeklyViews.at(-1).toLocaleString("en-US")} | ${Math.round(row.weeklyViews.slice(0, -1).reduce((a, b) => a + b, 0) / (row.weeklyViews.length - 1)).toLocaleString("en-US")} | ${ratio(row.baselineRatio)} |`
+        : `| ${row.rank} | ${link(row)} | ${row.views.toLocaleString("en-US")} |`),
       "",
     ].join("\n");
   };
@@ -167,7 +170,7 @@ if (existsSync(join(source, trendsPath, "manifest.json"))) {
     "## News attention", "",
     hasBaseline ? "| Country | Articles this week | × usual | Average tone |" : "| Country | Articles | Average tone |",
     hasBaseline ? "|---|---:|---:|---:|" : "|---|---:|---:|",
-    ...covered.map((row) => hasBaseline ? `| ${row.countryCode} | ${row.articles.toLocaleString("en-US")} | ${row.baselineRatio} | ${row.averageTone} |` : `| ${row.countryCode} | ${row.articles.toLocaleString("en-US")} | ${row.averageTone} |`),
+    ...covered.map((row) => hasBaseline ? `| ${cell(row.countryCode)} | ${row.articles.toLocaleString("en-US")} | ${ratio(row.baselineRatio)} | ${row.averageTone} |` : `| ${row.countryCode} | ${row.articles.toLocaleString("en-US")} | ${row.averageTone} |`),
     "",
     "Pageview data from the Wikimedia Foundation (CC0). News event data from the [GDELT Project](https://www.gdeltproject.org/); FIPS to ISO country codes from [GeoNames](https://www.geonames.org/) (CC BY 4.0).",
   ].join("\n"));

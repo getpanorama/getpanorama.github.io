@@ -10,6 +10,8 @@ npm install @getpanorama/data
 
 Each domain has its own import, so a page that needs countries never loads cities. Records are frozen and fully typed.
 
+The package is ES modules. In a plain Node script, save the file as `.mjs` or run `npm pkg set type=module` once; `require()` also works on Node 20.19+ (20.x) or 22.12+.
+
 ```ts
 import { getCountry, searchCountries, getCountriesByCallingCode } from "@getpanorama/data/global/countries";
 

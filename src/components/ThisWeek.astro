@@ -2,17 +2,18 @@
 // The landing page's one moment: three real rows from the package's weekly trends, generated at build time.
 import highlights from "../highlights.json";
 const format = (value: number) => value.toLocaleString("en-US");
+const ratio = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: value >= 100 ? 0 : 1 });
 ---
 {highlights.week && (
   <section class="this-week" aria-labelledby="this-week-title">
-    <p class="eyebrow" id="this-week-title">This week in the data · {highlights.week.from} to {highlights.week.to}</p>
+    <h2 class="eyebrow" id="this-week-title">This week in the data · {highlights.week.from} to {highlights.week.to}</h2>
     <ol>
       {highlights.rows.map((row) => (
         <li>
           <span class="lang">{row.language}</span>
-          <a href={row.url}>{row.title}</a>
+          <a href={row.url} lang={row.language} hreflang={row.language}>{row.title}</a>
           <span class="figure">
-            {row.baselineRatio !== null ? <><strong>{row.baselineRatio}×</strong> the usual</> : <><strong>{format(row.views)}</strong> views</>}
+            {row.baselineRatio !== null ? <><strong>{ratio(row.baselineRatio)}×</strong> the usual</> : <><strong>{format(row.views)}</strong> views</>}
           </span>
         </li>
       ))}
@@ -22,9 +23,10 @@ const format = (value: number) => value.toLocaleString("en-US");
 )}
 <style>
   .this-week { margin-block: 2rem; padding: 1.5rem; border: 1px solid var(--sl-color-gray-5); border-radius: 1rem; }
-  .eyebrow { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); margin: 0; }
+  .eyebrow { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); font-weight: 400; letter-spacing: 0; line-height: inherit; margin: 0; }
   ol { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 0.75rem; }
   li { display: grid; grid-template-columns: 2.5rem 1fr auto; align-items: baseline; gap: 0.75rem; font-size: var(--sl-text-lg); }
+  li > a { min-width: 0; overflow-wrap: anywhere; }
   .lang { font-family: var(--sl-font-mono); font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); text-transform: uppercase; }
   .figure { font-variant-numeric: tabular-nums; color: var(--sl-color-gray-2); }
   .figure strong { color: var(--pn-pink); font-size: var(--sl-text-xl); }
