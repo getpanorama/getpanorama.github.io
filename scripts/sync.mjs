@@ -125,7 +125,7 @@ for (const row of rows) {
     `The manifest is at [${row.manifestPath}](${blob(row.manifestPath)}).`,
   ].join("\n");
   datasets.push({ id: manifest.id, name: manifest.name, subpath: row.subpath });
-  await write(`docs/datasets/${manifest.id}`, { title: manifest.id, description: manifest.name, editUrl: false }, body);
+  await write(`docs/datasets/${manifest.id}`, { title: `${manifest.name} (${manifest.id})`, description: manifest.name, editUrl: false, sidebar: { label: manifest.id } }, body);
 }
 await write("docs/datasets/index", { title: "Datasets", description: "Every dataset in the package, with its source and license.", editUrl: false }, [
   `Version ${version} ships ${datasets.length} datasets. Each page lists the source, license, attribution, fields and limitations, taken from the dataset's manifest and schema.`,

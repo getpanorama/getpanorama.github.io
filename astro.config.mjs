@@ -11,6 +11,24 @@ export default defineConfig({
       description: "Reference data you can cite: countries, cities, time zones, exchange rates and weekly trends for JavaScript and TypeScript. Offline, typed and sourced.",
       logo: { src: "./src/assets/mark.svg" },
       favicon: "/favicon.svg",
+      head: [
+        { tag: "meta", attrs: { property: "og:image", content: "https://getpanorama.github.io/og.png" } },
+        { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
+        { tag: "meta", attrs: { property: "og:image:height", content: "630" } },
+        { tag: "meta", attrs: { property: "og:image:alt", content: "Panorama: The world fits. Reference data you can cite." } },
+        { tag: "meta", attrs: { name: "twitter:image", content: "https://getpanorama.github.io/og.png" } },
+        { tag: "link", attrs: { rel: "apple-touch-icon", href: "/apple-touch-icon.png" } },
+        {
+          tag: "script",
+          attrs: { type: "application/ld+json" },
+          content: JSON.stringify({
+            "@context": "https://schema.org", "@type": "SoftwareSourceCode", name: "Panorama (@getpanorama/data)",
+            description: "Reference data you can cite: countries, cities, time zones, exchange rates and weekly trends for JavaScript and TypeScript, offline, typed and sourced.",
+            codeRepository: "https://github.com/getpanorama/panorama", url: "https://getpanorama.github.io", license: "https://www.apache.org/licenses/LICENSE-2.0",
+            programmingLanguage: "TypeScript", runtimePlatform: "Node.js", sameAs: ["https://www.npmjs.com/package/@getpanorama/data"],
+          }),
+        },
+      ],
       customCss: ["./src/styles/theme.css"],
       social: [
         { icon: "github", label: "GitHub", href: "https://github.com/getpanorama/panorama" },
