@@ -1,12 +1,13 @@
 name: Deploy
 
-# Rebuilds the site from the latest Panorama release: on every push, every Tuesday (after the weekly data), on demand,
-# and when the main repository announces a release (repository_dispatch: panorama-release).
+# Rebuilds the site from the latest Panorama release on npm: on every push, every day (a release appears on npm when
+# the maintainer approves it, any day), and on demand; the weekly release script also starts it, which keeps the
+# schedule from being disabled after 60 days without commits.
 on:
   push:
     branches: [main]
   schedule:
-    - cron: "0 12 * * 2"
+    - cron: "0 12 * * *"
   workflow_dispatch:
   repository_dispatch:
     types: [panorama-release]

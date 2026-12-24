@@ -14,8 +14,13 @@ const repository = "https://github.com/getpanorama/panorama";
 const { values } = parseArgs({ options: { source: { type: "string" } } });
 
 const git = (...args) => execFileSync("git", ["-c", "advice.detachedHead=false", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+// The tag is pushed before npm publishes (that waits for the maintainer's Approve): document only a version people can
+// install. If npm cannot be asked, fall back to the newest tag.
+const published = (() => {
+  try { return new Set(JSON.parse(execFileSync("npm", ["view", "@getpanorama/data", "versions", "--json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }))); } catch { return undefined; }
+})();
 const latestTag = () => git("ls-remote", "--tags", "--refs", repository, "v*").split("\n")
-  .map((line) => line.split("refs/tags/")[1]).filter((tag) => /^v\d+\.\d+\.\d+$/.test(tag))
+  .map((line) => line.split("refs/tags/")[1]).filter((tag) => /^v\d+\.\d+\.\d+$/.test(tag) && (!published || published.has(tag.slice(1))))
   .sort((a, b) => a.slice(1).split(".").map(Number).reduce((order, part, index) => order || part - b.slice(1).split(".").map(Number)[index], 0)).at(-1);
 
 let source = values.source && resolve(values.source);
