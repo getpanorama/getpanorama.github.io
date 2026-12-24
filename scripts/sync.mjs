@@ -109,6 +109,7 @@ for (const row of rows) {
     ...sources.flatMap((item) => [
       `- **${item.url ? `[${item.name}](${item.url})` : item.name}**: ${item.license}${item.licenseUrl ? ` ([terms](${item.licenseUrl}))` : ""}.`,
       ...(item.attribution ? [`  Attribution: “${item.attribution}”`] : []),
+      ...[item.modificationNotice, item.disclaimer].filter(Boolean).map((text) => `  ${text}`),
     ]),
     "",
     "## Fields",
@@ -168,7 +169,7 @@ if (existsSync(join(source, trendsPath, "manifest.json"))) {
     hasBaseline ? "|---|---:|---:|---:|" : "|---|---:|---:|",
     ...covered.map((row) => hasBaseline ? `| ${row.countryCode} | ${row.articles.toLocaleString("en-US")} | ${row.baselineRatio} | ${row.averageTone} |` : `| ${row.countryCode} | ${row.articles.toLocaleString("en-US")} | ${row.averageTone} |`),
     "",
-    "Pageview data from the Wikimedia Foundation (CC0). News event data from the [GDELT Project](https://www.gdeltproject.org/).",
+    "Pageview data from the Wikimedia Foundation (CC0). News event data from the [GDELT Project](https://www.gdeltproject.org/); FIPS to ISO country codes from [GeoNames](https://www.geonames.org/) (CC BY 4.0).",
   ].join("\n"));
 }
 
