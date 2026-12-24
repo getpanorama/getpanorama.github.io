@@ -3,14 +3,16 @@
 import highlights from "../highlights.json";
 const format = (value: number) => value.toLocaleString("en-US");
 const ratio = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: value >= 100 ? 0 : 1 });
+const languageName = new Intl.DisplayNames(["en"], { type: "language" });
+const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 ---
 {highlights.week && (
   <section class="this-week" aria-labelledby="this-week-title">
-    <h2 class="eyebrow" id="this-week-title">This week in the data · {highlights.week.from} to {highlights.week.to}</h2>
+    <h2 class="eyebrow" id="this-week-title">Unusual reads on Wikipedia, <time datetime={highlights.week.from}>{day(highlights.week.from)}</time> to <time datetime={highlights.week.to}>{day(highlights.week.to)}</time></h2>
     <ol>
       {highlights.rows.map((row) => (
         <li>
-          <span class="lang">{row.language}</span>
+          <span class="lang"><span aria-hidden="true">{row.language}</span><span class="sr-only">{languageName.of(row.language)} Wikipedia:</span></span>
           <a href={row.url} lang={row.language} hreflang={row.language}>{row.title}</a>
           <span class="figure">
             {row.baselineRatio !== null ? <><strong>{ratio(row.baselineRatio)}×</strong> the usual</> : <><strong>{format(row.views)}</strong> views</>}
@@ -23,7 +25,7 @@ const ratio = (value: number) => value.toLocaleString("en-US", { maximumFraction
 )}
 <style>
   .this-week { margin-block: 2rem; padding: 1.5rem; border: 1px solid var(--sl-color-gray-5); border-radius: 1rem; }
-  .eyebrow { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); font-weight: 400; letter-spacing: 0; line-height: inherit; margin: 0; }
+  .eyebrow { color: var(--sl-color-gray-2); font-size: var(--sl-text-base); font-weight: 400; letter-spacing: 0; line-height: inherit; margin: 0; }
   ol { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 0.75rem; }
   li { display: grid; grid-template-columns: 2.5rem 1fr auto; align-items: baseline; gap: 0.75rem; font-size: var(--sl-text-lg); }
   li > a { min-width: 0; overflow-wrap: anywhere; }
@@ -31,4 +33,5 @@ const ratio = (value: number) => value.toLocaleString("en-US", { maximumFraction
   .figure { font-variant-numeric: tabular-nums; color: var(--sl-color-gray-2); }
   .figure strong { color: var(--pn-pink); font-size: var(--sl-text-xl); }
   .note { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); margin-top: 1rem; }
+  .note code { color: var(--sl-color-gray-2); }
 </style>

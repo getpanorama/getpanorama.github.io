@@ -107,7 +107,7 @@ for (const row of rows) {
     "## Sources and attribution",
     "",
     ...sources.flatMap((item) => [
-      `- **${item.url ? `[${item.name}](${item.url})` : item.name}**: ${item.license}${item.licenseUrl ? ` ([terms](${item.licenseUrl}))` : ""}.`,
+      `- **${item.url ? `[${item.name}](${item.url})` : item.name}**: ${item.licenseUrl ? `[${item.license}](${item.licenseUrl})` : item.license}.`,
       ...(item.attribution ? [`  Attribution: \`${item.attribution}\``] : []),
       ...[item.modificationNotice, item.disclaimer].filter(Boolean).map((text) => `  ${text}`),
     ]),
@@ -125,7 +125,7 @@ for (const row of rows) {
     `The manifest is at [${row.manifestPath}](${blob(row.manifestPath)}).`,
   ].join("\n");
   datasets.push({ id: manifest.id, name: manifest.name, subpath: row.subpath });
-  await write(`docs/datasets/${manifest.id}`, { title: `${manifest.name} (${manifest.id})`, description: manifest.name, editUrl: false, sidebar: { label: manifest.id } }, body);
+  await write(`docs/datasets/${manifest.id}`, { title: `${manifest.name} (${manifest.id})`, description: manifest.name, editUrl: false, sidebar: { label: manifest.name.split(":")[0] } }, body);
 }
 await write("docs/datasets/index", { title: "Datasets", description: "Every dataset in the package, with its source and license.", editUrl: false }, [
   `Version ${version} ships ${datasets.length} datasets. Each page lists the source, license, attribution, fields and limitations, taken from the dataset's manifest and schema.`,
@@ -146,31 +146,47 @@ if (existsSync(join(source, trendsPath, "manifest.json"))) {
   const link = (row) => `<a href="${html(row.url)}" lang="${html(row.language)}">${html(row.title).replaceAll("|", "&#124;")}</a>`;
   const ratio = (value) => value.toLocaleString("en-US", { maximumFractionDigits: value >= 100 ? 0 : 1 });
   const languages = ["en", "pt", "es", "ja", "de", "fr"];
+  const languageName = new Intl.DisplayNames(["en"], { type: "language" });
+  const regionName = new Intl.DisplayNames(["en"], { type: "region" });
+  const country = (code) => `${cell(regionName.of(code) ?? code)} (${cell(code)})`;
+  // A ratio over a tiny usual week ("6,464× the usual" over 8 views) is true and misleading: tables need a real base.
+  const usual = (weekly) => weekly.slice(0, -1).reduce((a, b) => a + b, 0) / (weekly.length - 1);
+  const minimumUsualViews = 1000;
+  const stale = (Date.now() - Date.parse(`${trendsManifest.referencePeriod.to}T23:59:59Z`)) / 86_400_000 > 9;
   const section = (language) => {
     const rows = observations.filter((row) => row.scope === "language" && row.language === language);
-    const ordered = hasBaseline ? [...rows].filter((row) => row.baselineRatio !== null).sort((a, b) => b.baselineRatio - a.baselineRatio).slice(0, 10) : rows.slice(0, 10);
+    const ordered = hasBaseline ? [...rows].filter((row) => row.baselineRatio !== null && usual(row.weeklyViews) >= minimumUsualViews).sort((a, b) => b.baselineRatio - a.baselineRatio).slice(0, 10) : rows.slice(0, 10);
     return [
-      `### ${language}.wikipedia`, "",
-      hasBaseline ? "| Article | Views this week | Usual week | × usual |" : "| # | Article | Views |",
+      `### ${languageName.of(language)} Wikipedia`, "",
+      hasBaseline ? "| Article | Views this week | Usual week | Times the usual |" : "| # | Article | Views |",
       hasBaseline ? "|---|---:|---:|---:|" : "|---:|---|---:|",
       ...ordered.map((row) => hasBaseline
-        ? `| ${link(row)} | ${row.weeklyViews.at(-1).toLocaleString("en-US")} | ${Math.round(row.weeklyViews.slice(0, -1).reduce((a, b) => a + b, 0) / (row.weeklyViews.length - 1)).toLocaleString("en-US")} | ${ratio(row.baselineRatio)} |`
+        ? `| ${link(row)} | ${row.weeklyViews.at(-1).toLocaleString("en-US")} | ${Math.round(usual(row.weeklyViews)).toLocaleString("en-US")} | ${ratio(row.baselineRatio)} |`
         : `| ${row.rank} | ${link(row)} | ${row.views.toLocaleString("en-US")} |`),
       "",
     ].join("\n");
   };
+  // What Brazil read: the country list, by views. The Portuguese Wikipedia is read in Portugal and Brazil alike.
+  const brazil = observations.filter((row) => row.scope === "country" && row.countryCode === "BR").sort((a, b) => a.rank - b.rank).slice(0, 10);
   const covered = (hasBaseline ? [...news].filter((row) => row.articles >= 5000 && row.baselineRatio !== null).sort((a, b) => b.baselineRatio - a.baselineRatio) : news).slice(0, 10);
   await write("this-week", { title: "This week", description: "What the world read and what the news covered, as data.", editUrl: false, tableOfContents: false }, [
-    `Week of ${trendsManifest.referencePeriod.from} to ${trendsManifest.referencePeriod.to}, from \`@getpanorama/data/trends\` ${version}. ${hasBaseline ? "Sorted by how far each row is from its usual level: the reference week divided by the average of the four weeks before." : "The most read articles of the week."}`,
+    ...(stale ? [`:::caution`, `These are the latest data in version ${version}: the week of ${trendsManifest.referencePeriod.to} is more than nine days old, and no newer release has come out yet.`, `:::`, ""] : []),
+    `Week of ${trendsManifest.referencePeriod.from} to ${trendsManifest.referencePeriod.to} (Monday to Sunday, UTC), from \`@getpanorama/data/trends\` ${version}. ${hasBaseline ? `The language tables are sorted by how far each article is from its usual level: the reference week divided by the average of the four weeks before, for articles with at least ${minimumUsualViews.toLocaleString("en-US")} views in a usual week.` : "The most read articles of the week."}`,
     "",
-    "The lists show what people read, including adult, violent and crime topics, as the sources report them.",
+    "The lists show what people read, including adult, violent and crime topics, and traffic Wikimedia did not recognize as automated, as the sources report them. Check a surprising row before you publish it.",
+    "",
+    ...(brazil.length ? ["## Most read in Brazil", "", "By views, all languages, from Wikimedia's list for readers in Brazil. Views are rounded by Wikimedia. The Portuguese Wikipedia table below is a different list: it counts readers in Portugal, Brazil and everywhere else.", "", "| # | Article | Views |", "|---:|---|---:|", ...brazil.map((row) => `| ${row.rank} | ${link(row)} | ${row.views.toLocaleString("en-US")} |`), ""] : []),
     "",
     "## Wikipedia", "",
     ...languages.map(section),
     "## News attention", "",
-    hasBaseline ? "| Country | Articles this week | × usual | Average tone |" : "| Country | Articles | Average tone |",
+    "Countries with at least 5,000 articles this week, sorted by times their usual coverage. GDELT codes news automatically and leans toward English-language sources; it measures how much was written, not how much it matters.",
+    "",
+    hasBaseline ? "| Country | Articles this week | Times the usual | Average tone |" : "| Country | Articles | Average tone |",
     hasBaseline ? "|---|---:|---:|---:|" : "|---|---:|---:|",
-    ...covered.map((row) => hasBaseline ? `| ${cell(row.countryCode)} | ${row.articles.toLocaleString("en-US")} | ${ratio(row.baselineRatio)} | ${row.averageTone} |` : `| ${row.countryCode} | ${row.articles.toLocaleString("en-US")} | ${row.averageTone} |`),
+    ...covered.map((row) => hasBaseline ? `| ${country(row.countryCode)} | ${row.articles.toLocaleString("en-US")} | ${ratio(row.baselineRatio)} | ${row.averageTone} |` : `| ${country(row.countryCode)} | ${row.articles.toLocaleString("en-US")} | ${row.averageTone} |`),
+    "",
+    "Average tone is GDELT's score for how positive or negative the coverage reads: 0 is neutral, below 0 negative; most values fall between -10 and +10.",
     "",
     "Pageview data from the Wikimedia Foundation (CC0). News event data from the [GDELT Project](https://www.gdeltproject.org/); FIPS to ISO country codes from [GeoNames](https://www.geonames.org/) (CC BY 4.0).",
   ].join("\n"));
@@ -181,7 +197,9 @@ let highlights = { week: null, rows: [] };
 if (existsSync(join(source, trendsPath, "observations.json"))) {
   const trendsManifest = await readJson(`${trendsPath}/manifest.json`);
   const observations = (await readJson(`${trendsPath}/observations.json`)).filter((row) => row.scope === "language");
-  const withBaseline = observations.filter((row) => typeof row.baselineRatio === "number" && row.weeklyViews?.at(-1) >= 20_000);
+  // Only articles with a real usual week (1,000 views or more), so the landing page never leads with "6,464×" over 8 views.
+  const withBaseline = observations.filter((row) => typeof row.baselineRatio === "number" && row.weeklyViews?.at(-1) >= 20_000
+    && row.weeklyViews.slice(0, -1).reduce((a, b) => a + b, 0) / (row.weeklyViews.length - 1) >= 1000);
   const picked = withBaseline.length
     ? [...withBaseline].sort((a, b) => b.baselineRatio - a.baselineRatio).slice(0, 3)
     : observations.filter((row) => row.rank === 1 && ["en", "pt", "ja"].includes(row.language));

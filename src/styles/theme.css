@@ -36,5 +36,7 @@ h1, h2, h3, .hero h1 { letter-spacing: -0.02em; }
 .hero h1 { font-size: clamp(2.75rem, 7vw, 5rem); line-height: 1; font-weight: 800; }
 .sl-markdown-content a { text-underline-offset: 0.2em; }
 .sl-link-button.primary { background: var(--pn-pink); border-color: var(--pn-pink); color: #ffffff; }
-/* Bold 18 px counts as large text, so white on the brand pink (4.36:1) passes AA. */
-.sl-link-button.primary { font-weight: 700; font-size: 1.125rem; }
+/* Bold 14 pt (18.67 px) and up is large text, so white on the brand pink (4.35:1) passes AA. */
+.sl-link-button.primary { font-weight: 700; font-size: 1.25rem; }
+/* Long codes and URLs wrap inside table cells, so no table scrolls sideways (keyboard users could not reach it). */
+.sl-markdown-content :is(th, td), .sl-markdown-content :is(th, td) * { overflow-wrap: anywhere; }
