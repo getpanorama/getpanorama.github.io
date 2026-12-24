@@ -47,6 +47,18 @@ getCurrencyQuotes("USD")[0]?.rateSell; // the latest PTAX closing rate, in reais
 getWikipediaTrends("pt").slice(0, 5); // last week's most read articles on pt.wikipedia
 ```
 
+## Brazilian phone numbers
+
+The calling code (DDI) comes from the country, and the area code (DDD) narrows it to a state.
+
+```ts
+import { getStatesByAreaCode } from "@getpanorama/data/brazil/area-codes";
+
+getCountriesByCallingCode("+55")[0]?.name; // "Brazil"
+getStatesByAreaCode("(21)")[0]?.isoCode; // "BR-RJ"
+getStatesByAreaCode("61").map((state) => state.isoCode); // ["BR-GO", "BR-DF"]
+```
+
 ## Next
 
 - [Recipes](/docs/recipes/): a country select, a phone prefix field, a cascading state and city select.
