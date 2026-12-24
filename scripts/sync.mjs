@@ -83,6 +83,7 @@ const rows = [...publicCatalog.matchAll(/\[(\w+) as Manifest, "([^"]+)", \[([^\]
   manifestPath: manifestVariables.get(variable), subpath, downloads: [...files.matchAll(/"([^"]+)"/g)].map(([, file]) => file),
 }));
 if (!rows.length || rows.some((row) => !row.manifestPath)) throw new Error("Could not read the dataset rows of src/public-catalog.ts; update scripts/sync.mjs.");
+if (rows.length !== catalog.resources.length) throw new Error(`Read ${rows.length} dataset rows but the schema catalog has ${catalog.resources.length}; update scripts/sync.mjs.`);
 const datasets = [];
 for (const row of rows) {
   const manifest = await readJson(row.manifestPath);
@@ -149,7 +150,7 @@ if (existsSync(join(source, trendsPath, "manifest.json"))) {
       hasBaseline ? "| Article | Views this week | Usual week | × usual |" : "| # | Article | Views |",
       hasBaseline ? "|---|---:|---:|---:|" : "|---:|---|---:|",
       ...ordered.map((row) => hasBaseline
-        ? `| [${cell(row.title)}](${row.url}) | ${row.weeklyViews[4].toLocaleString("en-US")} | ${Math.round(row.weeklyViews.slice(0, 4).reduce((a, b) => a + b, 0) / 4).toLocaleString("en-US")} | ${row.baselineRatio} |`
+        ? `| [${cell(row.title)}](${row.url}) | ${row.weeklyViews.at(-1).toLocaleString("en-US")} | ${Math.round(row.weeklyViews.slice(0, -1).reduce((a, b) => a + b, 0) / (row.weeklyViews.length - 1)).toLocaleString("en-US")} | ${row.baselineRatio} |`
         : `| ${row.rank} | [${cell(row.title)}](${row.url}) | ${row.views.toLocaleString("en-US")} |`),
       "",
     ].join("\n");
@@ -176,11 +177,11 @@ let highlights = { week: null, rows: [] };
 if (existsSync(join(source, trendsPath, "observations.json"))) {
   const trendsManifest = await readJson(`${trendsPath}/manifest.json`);
   const observations = (await readJson(`${trendsPath}/observations.json`)).filter((row) => row.scope === "language");
-  const withBaseline = observations.filter((row) => typeof row.baselineRatio === "number" && row.weeklyViews?.[4] >= 20_000);
+  const withBaseline = observations.filter((row) => typeof row.baselineRatio === "number" && row.weeklyViews?.at(-1) >= 20_000);
   const picked = withBaseline.length
     ? [...withBaseline].sort((a, b) => b.baselineRatio - a.baselineRatio).slice(0, 3)
     : observations.filter((row) => row.rank === 1 && ["en", "pt", "ja"].includes(row.language));
-  highlights = { week: trendsManifest.referencePeriod, rows: picked.map((row) => ({ language: row.language, title: row.title, url: row.url, views: row.weeklyViews?.[4] ?? row.views, baselineRatio: row.baselineRatio ?? null })) };
+  highlights = { week: trendsManifest.referencePeriod, rows: picked.map((row) => ({ language: row.language, title: row.title, url: row.url, views: row.weeklyViews?.at(-1) ?? row.views, baselineRatio: row.baselineRatio ?? null })) };
 }
 await writeFile(join(root, "src/highlights.json"), `${JSON.stringify(highlights, null, 2)}\n`);
 await cp(join(source, "llms.txt"), join(root, "public/llms.txt"));

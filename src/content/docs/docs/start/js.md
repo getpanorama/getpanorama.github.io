@@ -52,6 +52,7 @@ getWikipediaTrends("pt").slice(0, 5); // last week's most read articles on pt.wi
 The calling code (DDI) comes from the country, and the area code (DDD) narrows it to a state.
 
 ```ts
+import { getCountriesByCallingCode } from "@getpanorama/data/global/countries";
 import { getStatesByAreaCode } from "@getpanorama/data/brazil/area-codes";
 
 getCountriesByCallingCode("+55")[0]?.name; // "Brazil"
