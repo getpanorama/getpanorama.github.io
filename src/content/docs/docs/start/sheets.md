@@ -4,16 +4,49 @@ description: CSV files for Excel, LibreOffice and Google Sheets, and the weekly 
 editUrl: false
 ---
 
-Every release of Panorama attaches its data as CSV files, ready for a spreadsheet: countries and territories, states and provinces, populated places, Brazilian area codes, PTAX exchange rates, European regional population, and the week's trends: `em-alta-na-wikipedia.csv` and `atencao-do-noticiario-por-pais.csv`, with the five weeks as five columns and the ratio to the usual.
+No programming needed: every release of Panorama comes with its data as spreadsheet files (CSV). Click a file to download it, then open it in Excel, LibreOffice or Google Sheets. The column names and the country names are in Portuguese.
 
-**[Download them from the latest release](https://github.com/getpanorama/panorama/releases/latest)**, under *Assets*. Keep `LICENCAS.md`, attached next to them, with the files: it holds the attribution each source asks for.
+| File | What is in it |
+|---|---|
+| [paises-e-territorios.csv](https://github.com/getpanorama/panorama/releases/latest/download/paises-e-territorios.csv) | 250 countries and territories: name in Portuguese and English, flag, capital, continent, currencies, languages, dialing code (DDI) |
+| [estados-e-provincias.csv](https://github.com/getpanorama/panorama/releases/latest/download/estados-e-provincias.csv) | States and provinces of every country |
+| [ddd-por-estado.csv](https://github.com/getpanorama/panorama/releases/latest/download/ddd-por-estado.csv) | Brazilian area codes (DDD) and the states each one covers |
+| [cotacoes-ptax-banco-central.csv](https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-banco-central.csv) | The Central Bank of Brazil's closing exchange rate (PTAX) for 10 currencies, on the last business day before the release |
+| [cotacoes-ptax-historico.csv](https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-historico.csv) | The same rates for every business day of the last 365 days |
+| [em-alta-na-wikipedia.csv](https://github.com/getpanorama/panorama/releases/latest/download/em-alta-na-wikipedia.csv) | The week's most read Wikipedia articles, by language and by country |
+| [atencao-do-noticiario-por-pais.csv](https://github.com/getpanorama/panorama/releases/latest/download/atencao-do-noticiario-por-pais.csv) | How many news articles mentioned each country this week |
+| [populacao-regional-europeia.csv](https://github.com/getpanorama/panorama/releases/latest/download/populacao-regional-europeia.csv) | Population of European regions (Eurostat) |
+| [lugares-povoados-do-mundo.csv](https://github.com/getpanorama/panorama/releases/latest/download/lugares-povoados-do-mundo.csv) | Every city, town and village over 1,000 people in the world (large: about 38 MB) |
+| [LICENCAS.md](https://github.com/getpanorama/panorama/releases/latest/download/LICENCAS.md) | Who to credit for each file (a text file) |
 
-The files use UTF-8, `;` between columns and comma decimals, with Portuguese column names. If the columns do not split when you open one, choose semicolon as the separator.
+The files are a snapshot taken when the release was made: they do not update by themselves. A new release usually comes out every week, and these links always point to the latest one. For today's exchange rate, check the Central Bank of Brazil's site.
+
+## Opening the files
+
+- **Excel set to Portuguese:** double-click the file. Columns and decimals come out right.
+- **Google Sheets:** do not just upload and double-click, or everything lands in one column. Use *File > Import > Upload*, choose *Separator type: Semicolon*, and turn off *Convert text to numbers, dates and formulas*. If decimals show as text, set *File > Settings > Locale* to Brazil first.
+- **Excel in another language or LibreOffice:** choose semicolon (`;`) as the separator and comma as the decimal sign.
+
+Dialing codes come without the plus sign (`55`, `1 876`), so no spreadsheet turns `+1-876` into a calculation.
 
 ## The week in the data
 
-[This week](/this-week/) shows what stood out on Wikipedia in several languages and in the news, each row compared with its usual level: the week divided by the average of the four weeks before, so `3` is three times the usual. Panorama publishes the numbers, not charts: sort, compare and draw them as you need.
+[This week](/this-week/) shows what stood out on Wikipedia and in the news, each row compared with its usual level: the week divided by the average of the four weeks before, so `3` is three times the usual. In the spreadsheets, that is the `vezes_o_normal` column; `base_pequena` says `sim` when the usual week was too small (under 1,000 views or articles) for the ratio to mean much.
+
+Before you publish:
+
+- The Portuguese Wikipedia is read in Portugal, Brazil and everywhere else. For what readers in Brazil read, use the rows where `lista` is `por pais` and `codigo_pais_iso2` is `BR`.
+- The lists include adult content and traffic that may come from bots, as Wikimedia reports it. Check a surprising row.
+- GDELT codes news automatically and leans toward English-language sources: it measures how much was written, not how much a story matters.
 
 ## Citing
 
-Each [dataset page](/docs/datasets/) gives the source, license and attribution text. When you publish the news data, cite "GDELT Project, https://www.gdeltproject.org/": its terms require it.
+Ready-made credit lines (in Portuguese, as most readers of these files need them):
+
+- Wikipedia: "Fonte: Wikimedia Foundation (visualizações de páginas), via Panorama."
+- News: "Fonte: GDELT Project (https://www.gdeltproject.org/), via Panorama." GDELT's terms require this credit.
+- Exchange rates: "Fonte: Banco Central do Brasil, PTAX (fechamento)." The selling rate (`cotacao_venda`) is the one usually quoted.
+- Area codes: "Fonte: Anatel, Códigos Nacionais."
+- Countries, states and cities: "Fonte: GeoNames (CC BY 4.0) e Natural Earth."
+
+You may use the data in commercial work. Publishing a chart, a table in an article or a figure needs only the credit. The PTAX data is under the Open Database License: its share-alike rule applies only when you redistribute the database itself, changed or not, not to a chart or a price you work out from it. Each [dataset page](/docs/datasets/) gives the full source, license and attribution text.
