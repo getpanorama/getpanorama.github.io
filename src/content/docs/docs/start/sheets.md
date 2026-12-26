@@ -38,6 +38,15 @@ Before you publish:
 - The Portuguese Wikipedia is read in Portugal, Brazil and everywhere else. For what readers in Brazil read, use the rows where `lista` is `por pais` and `codigo_pais_iso2` is `BR`.
 - The lists include adult content and traffic that may come from bots, as Wikimedia reports it. Check a surprising row.
 - GDELT codes news automatically and leans toward English-language sources: it measures how much was written, not how much a story matters.
+- Do not headline a row where `base_pequena` is `sim`: a large `vezes_o_normal` there often means a page that had almost no readers before, or a renamed page. One topic can also appear twice under two titles (a redirect).
+- The news file is sorted by `artigos_na_semana`, the articles that reported events in each country. `eventos_noticiados` counts the events themselves, so a country can have more events and fewer articles than the one above it.
+- Lists by country (`lista` = `por pais`) mix language editions (see `idioma_da_wikipedia`), and Wikimedia rounds their counts (`visualizacoes_no_ranking`).
+
+## Cities and populations
+
+- `lugares-povoados-do-mundo.csv` lists places, not municipalities. Rows with `tipo_geonames` = `PPLX` are neighborhoods inside a larger place: leave them out before adding up populations.
+- `populacao_informada_pela_fonte_ano_varia` is the population GeoNames records, and its year varies from place to place (`data_atualizacao_geonames` says when the row last changed). It is not a census.
+- There is no population by state or province. For Brazil, IBGE publishes the official figures.
 
 ## Citing
 
