@@ -14,7 +14,7 @@ No programming needed: every release of Panorama comes with its data as spreadsh
 | [cotacoes-ptax-banco-central.csv](https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-banco-central.csv) | The Central Bank of Brazil's closing exchange rate (PTAX) for 10 currencies, on the last business day before the release |
 | [cotacoes-ptax-historico.csv](https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-historico.csv) | The same rates for every business day of the last 365 days |
 | [em-alta-na-wikipedia.csv](https://github.com/getpanorama/panorama/releases/latest/download/em-alta-na-wikipedia.csv) | The week's most read Wikipedia articles, by language and by country |
-| [atencao-do-noticiario-por-pais.csv](https://github.com/getpanorama/panorama/releases/latest/download/atencao-do-noticiario-por-pais.csv) | How many news articles mentioned each country this week |
+| [atencao-do-noticiario-por-pais.csv](https://github.com/getpanorama/panorama/releases/latest/download/atencao-do-noticiario-por-pais.csv) | How much the news covered events in each country, in the latest complete week |
 | [populacao-regional-europeia.csv](https://github.com/getpanorama/panorama/releases/latest/download/populacao-regional-europeia.csv) | Population of European regions (Eurostat) |
 | [lugares-povoados-do-mundo.csv](https://github.com/getpanorama/panorama/releases/latest/download/lugares-povoados-do-mundo.csv) | Every city, town and village over 1,000 people in the world (large: about 38 MB) |
 | [LICENCAS.md](https://github.com/getpanorama/panorama/releases/latest/download/LICENCAS.md) | Who to credit for each file (a text file) |
