@@ -14,7 +14,7 @@ Not a programmer? The same data comes as [spreadsheets for Excel and Google Shee
 npm install @getpanorama/data
 ```
 
-Node.js 18.20 or later with `import`, and `require()` from Node.js 20.19. Zero dependencies.
+Node.js 18.20 or later with `import`, and `require()` on Node.js 20.19+ (20.x) or 22.12+. Zero dependencies.
 
 ## Choose your path
 
