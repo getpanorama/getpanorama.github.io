@@ -23,15 +23,15 @@ The files are a snapshot taken when the release was made: they do not update by 
 
 ## Opening the files
 
-- **Excel set to Portuguese:** double-click the file. Columns and decimals come out right.
+- **Excel set to Portuguese:** double-click the file. Columns and decimals come out right, but codes written with leading zeros lose them (`004` becomes `4`, a state code `02` becomes `2`). If you will look rows up by code, import instead with *Data > From Text/CSV* and set those columns to *Text*, or use the codes that keep their letters (`codigo_iso2`, `codigo_iso_3166_2`, `codigo_geonames`).
 - **Google Sheets:** do not just upload and double-click, or everything lands in one column. Use *File > Import > Upload*, choose *Separator type: Semicolon*, and turn off *Convert text to numbers, dates and formulas*. If decimals show as text, set *File > Settings > Locale* to Brazil first.
-- **Excel in another language or LibreOffice:** choose semicolon (`;`) as the separator and comma as the decimal sign.
+- **Excel in another language or LibreOffice:** choose semicolon (`;`) as the separator and comma as the decimal sign, and set code columns to *Text* to keep their leading zeros.
 
 Dialing codes come without the plus sign (`55`, `1 876`), so no spreadsheet turns `+1-876` into a calculation.
 
 ## The week in the data
 
-[This week](/this-week/) shows what stood out on Wikipedia and in the news, each row compared with its usual level: the week divided by the average of the four weeks before, so `3` is three times the usual. In the spreadsheets, that is the `vezes_o_normal` column; `base_pequena` says `sim` when the usual week was too small (under 1,000 views or articles) for the ratio to mean much.
+[This week](/this-week/) shows what stood out on Wikipedia and in the news, each row compared with its usual level: the week divided by the average of the four weeks before, so `3` is three times the usual. In the spreadsheets, that is the `vezes_o_normal` column; `base_pequena` says `sim` when the usual week was too small (under 1,000 views or articles) for the ratio to mean much, or when one of the four weeks before had nothing at all, which leaves `vezes_o_normal` empty.
 
 Before you publish:
 
