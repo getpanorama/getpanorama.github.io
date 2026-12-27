@@ -65,7 +65,7 @@ export default defineConfig({
             { label: "Versioning", slug: "docs/trust/versioning" },
           ],
         },
-        { label: "This week", slug: "this-week" },
+        { label: "Latest week", slug: "this-week" },
         { label: "Changelog", slug: "docs/changelog" },
       ],
     }),

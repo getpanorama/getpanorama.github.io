@@ -89,6 +89,10 @@ const rows = [...publicCatalog.matchAll(/\[(\w+) as Manifest, "([^"]+)", \[([^\]
 }));
 if (!rows.length || rows.some((row) => !row.manifestPath)) throw new Error("Could not read the dataset rows of src/public-catalog.ts; update scripts/sync.mjs.");
 if (rows.length !== catalog.resources.length) throw new Error(`Read ${rows.length} dataset rows but the schema catalog has ${catalog.resources.length}; update scripts/sync.mjs.`);
+// The catalog names one subpath per dataset; for places, the browser should load one country at a time.
+const browserImports = {
+  "global-cities": "`@getpanorama/data/global/divisions/load` (states) and `@getpanorama/data/global/cities/load` (places): one country at a time, a few KB in a bundle",
+};
 const datasets = [];
 for (const row of rows) {
   const manifest = await readJson(row.manifestPath);
@@ -103,6 +107,7 @@ for (const row of rows) {
     "",
     "| Property | Value |", "|---|---|",
     `| Import | \`${row.subpath}\` |`,
+    ...(browserImports[manifest.id] ? [`| In the browser | ${browserImports[manifest.id]} |`] : []),
     `| Version | ${manifest.datasetVersion} |`,
     `| Imported | ${manifest.importedAt.slice(0, 10)} |`,
     ...(period ? [`| Reference period | ${period} |`] : []),
@@ -174,9 +179,9 @@ if (existsSync(join(source, trendsPath, "manifest.json"))) {
   // What Brazil read: the country list, by views. The Portuguese Wikipedia is read in Portugal and Brazil alike.
   const brazil = observations.filter((row) => row.scope === "country" && row.countryCode === "BR").sort((a, b) => a.rank - b.rank).slice(0, 10);
   const covered = (hasBaseline ? [...news].filter((row) => row.articles >= 5000 && row.baselineRatio !== null).sort((a, b) => b.baselineRatio - a.baselineRatio) : news).slice(0, 10);
-  await write("this-week", { title: "This week", description: "What the world read and what the news covered, as data.", editUrl: false, tableOfContents: false }, [
+  await write("this-week", { title: "Latest week", description: "What the world read and what the news covered, as data.", editUrl: false, tableOfContents: false }, [
     ...(stale ? [`:::caution`, `These are the latest data in version ${version}: the week of ${trendsManifest.referencePeriod.to} is more than nine days old, and no newer release has come out yet.`, `:::`, ""] : []),
-    `Week of ${trendsManifest.referencePeriod.from} to ${trendsManifest.referencePeriod.to} (Monday to Sunday, UTC), from \`@getpanorama/data/trends\` ${version}. ${hasBaseline ? `The language tables are sorted by how far each article is from its usual level: the reference week divided by the average of the four weeks before, for articles with at least ${minimumUsualViews.toLocaleString("en-US")} views in a usual week.` : "The most read articles of the week."}`,
+    `The latest complete week in the data: ${trendsManifest.referencePeriod.from} to ${trendsManifest.referencePeriod.to} (Monday to Sunday, UTC), so it may have ended days ago; each weekly release brings the next one. From \`@getpanorama/data/trends\` ${version}. ${hasBaseline ? `The language tables are sorted by how far each article is from its usual level: the reference week divided by the average of the four weeks before, for articles with at least ${minimumUsualViews.toLocaleString("en-US")} views in a usual week.` : "The most read articles of the week."}`,
     "",
     "The lists show what people read, including adult, violent and crime topics, and traffic Wikimedia did not recognize as automated, as the sources report them. Check a surprising row before you publish it.",
     "",
