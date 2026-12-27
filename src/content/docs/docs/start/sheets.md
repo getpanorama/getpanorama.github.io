@@ -24,14 +24,16 @@ The files are a snapshot taken when the release was made: they do not update by 
 ## Opening the files
 
 - **Excel set to Portuguese:** double-click the file. Columns and decimals come out right, but codes written with leading zeros lose them (`004` becomes `4`, a state code `02` becomes `2`). If you will look rows up by code, import instead with *Data > From Text/CSV* and set those columns to *Text*, or use the codes that keep their letters (`codigo_iso2`, `codigo_iso_3166_2`, `codigo_geonames`).
-- **Google Sheets:** do not just upload and double-click, or everything lands in one column. Use *File > Import > Upload*, choose *Separator type: Semicolon*, and turn off *Convert text to numbers, dates and formulas*. If decimals show as text, set *File > Settings > Locale* to Brazil first.
+- **Google Sheets:** do not just upload and double-click, or everything lands in one column. Set *File > Settings > Locale* to Brazil first, then use *File > Import > Upload* and choose *Separator type: Semicolon*. Leave *Convert text to numbers, dates and formulas* on, so rates and populations are numbers you can chart; turn it off only when you need codes with their leading zeros, and then numbers stay text too.
 - **Excel in another language or LibreOffice:** choose semicolon (`;`) as the separator and comma as the decimal sign, and set code columns to *Text* to keep their leading zeros.
+
+For Brazil, the numeric state code (`codigo_regional_1`) is GeoNames', not IBGE's: Minas Gerais is `15` here and `31` at IBGE, and `31` here is Tocantins. To join with IBGE tables, use the state's `codigo_iso_3166_2` (`BR-MG`), or in the places file `codigo_regional_2`, which for Brazil is the 7-digit IBGE municipality code. The places file lists places, not municipalities: a municipality can have several rows (its seat and its districts), so count municipalities by `codigo_regional_2`.
 
 Dialing codes come without the plus sign (`55`, `1 876`), so no spreadsheet turns `+1-876` into a calculation.
 
 ## The week in the data
 
-[This week](/this-week/) shows what stood out on Wikipedia and in the news, each row compared with its usual level: the week divided by the average of the four weeks before, so `3` is three times the usual. In the spreadsheets, that is the `vezes_o_normal` column; `base_pequena` says `sim` when the usual week was too small (under 1,000 views or articles) for the ratio to mean much, or when one of the four weeks before had nothing at all, which leaves `vezes_o_normal` empty.
+[Latest week](/this-week/) shows what stood out on Wikipedia and in the news, each row compared with its usual level: the week divided by the average of the four weeks before, so `3` is three times the usual. In the spreadsheets, that is the `vezes_o_normal` column; `base_pequena` says `sim` when the usual week was too small (under 1,000 views or articles) for the ratio to mean much, or when one of the four weeks before had nothing at all, which leaves `vezes_o_normal` empty.
 
 Before you publish:
 
@@ -40,7 +42,9 @@ Before you publish:
 - GDELT codes news automatically and leans toward English-language sources: it measures how much was written, not how much a story matters.
 - Do not headline a row where `base_pequena` is `sim`: a large `vezes_o_normal` there often means a page that had almost no readers before, or a renamed page. One topic can also appear twice under two titles (a redirect).
 - The news file is sorted by `artigos_na_semana`, the articles that reported events in each country. `eventos_noticiados` counts the events themselves, so a country can have more events and fewer articles than the one above it.
-- Lists by country (`lista` = `por pais`) mix language editions (see `idioma_da_wikipedia`), and Wikimedia rounds their counts (`visualizacoes_no_ranking`).
+- Lists by country (`lista` = `por pais`) have no comparison with the weeks before: `vezes_o_normal`, `base_pequena` and the weekly view columns are empty there, because Wikimedia publishes only the ranking for each country.
+- The lists hold each country's or edition's most read articles only: they cannot tell how many readers one article had in each country.
+- Lists by country mix language editions (see `idioma_da_wikipedia`), and Wikimedia rounds their counts (`visualizacoes_no_ranking`).
 
 ## Cities and populations
 
