@@ -44,6 +44,7 @@ export default defineConfig({
             { label: "JavaScript and TypeScript", slug: "docs/start/js" },
             { label: "AI assistants (MCP)", slug: "docs/start/ai" },
             { label: "Spreadsheets and newsrooms", slug: "docs/start/sheets" },
+            { label: "Spreadsheet columns", slug: "docs/start/columns" },
             { label: "Python and other languages", slug: "docs/start/python" },
           ],
         },
