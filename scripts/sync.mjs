@@ -4,7 +4,7 @@
 // committed. Usage: node scripts/sync.mjs [--source <checkout>] (default: clone the latest v* tag into .cache).
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -218,4 +218,30 @@ if (existsSync(join(source, trendsPath, "observations.json"))) {
 await writeFile(join(root, "src/highlights.json"), `${JSON.stringify(highlights, null, 2)}\n`);
 await cp(join(source, "llms.txt"), join(root, "public/llms.txt"));
 await writeFile(join(root, "src/release.json"), `${JSON.stringify({ version, tag }, null, 2)}\n`);
+// The column dictionary is written by hand: it must list every column of every spreadsheet of this release, in file
+// order (credit and import date columns left out), so a new or renamed column stops the build instead of going unexplained.
+const dictionary = await readFile(join(root, "src/content/docs/docs/start/columns.md"), "utf8");
+const metaColumns = new Set(["fonte", "fonte_dados", "snapshot_importado_em"]);
+const documented = new Set();
+for (const section of dictionary.split(/^### /m).slice(1)) {
+  const [heading, ...lines] = section.split("\n");
+  const files = [...heading.matchAll(/([\w-]+\.csv)/g)].map((match) => match[1]);
+  const cells = lines.filter((line) => line.startsWith("| `")).map((line) => line.split("|")[1]);
+  for (const file of files) {
+    documented.add(file);
+    const header = (await read(`downloads/${file}`)).replace(/^\ufeff/, "").split(/\r?\n/, 1)[0].split(";").map((name) => name.replaceAll('"', ""));
+    const expected = header.filter((name) => !metaColumns.has(name));
+    const listed = cells.flatMap((cell) => {
+      const names = [...cell.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
+      if (names.length === 2 && / to /.test(cell)) return expected.slice(expected.indexOf(names[0]), expected.indexOf(names[1]) + 1);
+      return names;
+    });
+    if (JSON.stringify(listed) !== JSON.stringify(expected)) {
+      throw new Error(`docs/start/columns.md does not match ${file} of ${tag}.\n  file:       ${expected.join(", ")}\n  dictionary: ${listed.join(", ")}`);
+    }
+  }
+}
+const shipped = (await readdir(join(source, "downloads"))).filter((name) => name.endsWith(".csv"));
+const undocumented = shipped.filter((name) => !documented.has(name));
+if (undocumented.length) throw new Error(`docs/start/columns.md has no section for ${undocumented.join(", ")}.`);
 console.log(`Synced ${Object.keys(pages).length} documents, ${datasets.length} datasets and the trends from ${tag}.`);

@@ -21,6 +21,8 @@ No programming needed: every release of Panorama comes with its data as spreadsh
 
 The files are a snapshot taken when the release was made: they do not update by themselves. A new release usually comes out every week, and these links always point to the latest one. For today's exchange rate, check the Central Bank of Brazil's site.
 
+What each column means, with an example: [Spreadsheet columns](/docs/start/columns/).
+
 ## Opening the files
 
 - **Excel set to Portuguese:** double-click the file. Columns and decimals come out right, but codes written with leading zeros lose them (`004` becomes `4`, a state code `02` becomes `2`). If you will look rows up by code, import instead with *Data > From Text/CSV* and set those columns to *Text*, or use the codes that keep their letters (`codigo_iso2`, `codigo_iso_3166_2`, `codigo_geonames`).
