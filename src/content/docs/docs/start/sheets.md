@@ -10,8 +10,8 @@ No programming needed: every release of Panorama comes with its data as spreadsh
 |---|---|
 | [paises-e-territorios.csv](https://github.com/getpanorama/panorama/releases/latest/download/paises-e-territorios.csv) | 250 countries and territories: name in Portuguese and English, flag, capital, continent, currencies, languages, dialing code (DDI) |
 | [estados-e-provincias.csv](https://github.com/getpanorama/panorama/releases/latest/download/estados-e-provincias.csv) | States and provinces of every country |
-| [ddd-por-estado.csv](https://github.com/getpanorama/panorama/releases/latest/download/ddd-por-estado.csv) | Brazilian area codes (DDD) and the states each one covers |
-| [cotacoes-ptax-banco-central.csv](https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-banco-central.csv) | The Central Bank of Brazil's closing exchange rate (PTAX) for 10 currencies, on the last business day before the release |
+| [ddd-por-estado.csv](https://github.com/getpanorama/panorama/releases/latest/download/ddd-por-estado.csv) | Brazilian area codes (DDD) and the states each one covers. There is no list by city: Anatel's [PGCN.csv](https://www.anatel.gov.br/dadosabertos/PDA/Codigo_Nacional/PGCN.csv) gives every municipality with its DDD |
+| [cotacoes-ptax-banco-central.csv](https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-banco-central.csv) | The Central Bank of Brazil's closing exchange rate (PTAX) for 10 currencies, on the latest business day when the release was made |
 | [cotacoes-ptax-historico.csv](https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-historico.csv) | The same rates for every business day of the last 365 days |
 | [em-alta-na-wikipedia.csv](https://github.com/getpanorama/panorama/releases/latest/download/em-alta-na-wikipedia.csv) | The week's most read Wikipedia articles, by language and by country |
 | [atencao-do-noticiario-por-pais.csv](https://github.com/getpanorama/panorama/releases/latest/download/atencao-do-noticiario-por-pais.csv) | How much the news covered events in each country, in the latest complete week |
@@ -39,7 +39,8 @@ Dialing codes come without the plus sign (`55`, `1 876`), so no spreadsheet turn
 
 Before you publish:
 
-- The Portuguese Wikipedia is read in Portugal, Brazil and everywhere else. For what readers in Brazil read, use the rows where `lista` is `por pais` and `codigo_pais_iso2` is `BR`.
+- The Portuguese Wikipedia is read in Portugal, Brazil and everywhere else. For what readers in Brazil read, use the rows where `lista` is `por pais` (written without the accent) and `codigo_pais_iso2` is `BR`.
+- Check the week: `semana_inicio` and `semana_fim`, near the end of each row, say which week a list covers. Wikimedia publishes a week a few days after it ends.
 - The lists include adult content and traffic that may come from bots, as Wikimedia reports it. Check a surprising row.
 - GDELT codes news automatically and leans toward English-language sources: it measures how much was written, not how much a story matters.
 - Do not headline a row where `base_pequena` is `sim`: a large `vezes_o_normal` there often means a page that had almost no readers before, or a renamed page. One topic can also appear twice under two titles (a redirect).
@@ -52,7 +53,7 @@ Before you publish:
 
 - `lugares-povoados-do-mundo.csv` lists places, not municipalities. Rows with `tipo_geonames` = `PPLX` are neighborhoods inside a larger place: leave them out before adding up populations.
 - `populacao_informada_pela_fonte_ano_varia` is the population GeoNames records, and its year varies from place to place (`data_atualizacao_geonames` says when the row last changed). It is not a census.
-- There is no population by state or province. For Brazil, IBGE publishes the official figures.
+- There is no population by country, state or province. For Brazil, IBGE publishes the official figures.
 
 ## Citing
 
