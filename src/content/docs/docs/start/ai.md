@@ -8,6 +8,8 @@ Panorama includes a [Model Context Protocol](https://modelcontextprotocol.io) se
 
 It works with assistants that run local MCP servers: Claude Desktop, Claude Code, Cursor and VS Code. ChatGPT connects only to MCP servers on the internet, so it cannot use this one.
 
+**No setup needed for a one-off question:** download a spreadsheet from the [latest release](https://github.com/getpanorama/panorama/releases/latest) (for example `paises-e-territorios.csv`) and attach it to the chat in ChatGPT, Claude or Gemini. Ask it to answer from the file and to credit the sources in the `fonte` column. The steps below are for an assistant that looks the data up by itself, every time.
+
 ## Before you start: install Node.js
 
 The server runs on Node.js 18.20 or newer. Download the LTS installer from [nodejs.org](https://nodejs.org) (`.msi` on Windows, `.pkg` on macOS) and run it. The official installer matters on macOS: apps such as Claude Desktop may not see a Node.js installed with Homebrew or nvm.
