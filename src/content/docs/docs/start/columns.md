@@ -19,7 +19,7 @@ One row per country or territory (250).
 | `codigo_iso2` | Two-letter ISO code, the most common way to identify a country | BR |
 | `codigo_iso3` | Three-letter ISO code | BRA |
 | `bandeira_emoji` | Flag as an emoji | 🇧🇷 |
-| `capital` | Capital, as GeoNames spells it | Brasilia |
+| `capital` | Capital, in English and without accents, as GeoNames spells it | Brasilia |
 | `continente` | Continent | América do Sul |
 | `moedas` | Currencies, in Portuguese | Real brasileiro |
 | `idiomas` | Languages spoken, in Portuguese; GeoNames lists languages spoken by part of the population, not only official ones | português, espanhol, inglês, francês |
