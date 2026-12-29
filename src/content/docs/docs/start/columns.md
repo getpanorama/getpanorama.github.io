@@ -83,10 +83,10 @@ One row per Brazilian area code (67), from Anatel.
 | Column | What it is | Example |
 |---|---|---|
 | `ddd` | Area code | 61 |
-| `codigos_iso_3166_2` | ISO codes of the states the area code covers | BR-GO, BR-DF |
-| `ufs` | State abbreviations, same order | GO, DF |
-| `estados` | State names, same order | Goiás, Distrito Federal |
-| `municipios_por_estado` | Municipalities with this area code in each state, same order | 12, 1 |
+| `codigos_iso_3166_2` | ISO codes of the states the area code covers, the main one first | BR-DF, BR-GO |
+| `ufs` | State abbreviations, same order | DF, GO |
+| `estados` | State names, same order | Distrito Federal, Goiás |
+| `municipios_por_estado` | Municipalities with this area code in each state, same order | 1, 12 |
 | `municipios_no_ddd` | Municipalities with this area code in total | 13 |
 | `arquivo_da_fonte_atualizado_em` | When Anatel last updated its file | 2019-04-09T16:41:52.000Z |
 
