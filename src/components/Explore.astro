@@ -54,6 +54,7 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
   const countriesModule = () => import("@getpanorama/data/global/countries");
   const namesModule = () => import("@getpanorama/data/global/names");
   const factsModule = () => import("@getpanorama/data/global/facts");
+  const conventionsModule = () => import("@getpanorama/data/global/conventions");
   const divisionsModule = () => import("@getpanorama/data/global/divisions/load");
   const areaCodesModule = () => import("@getpanorama/data/brazil/area-codes");
   const biomesModule = () => import("@getpanorama/data/brazil/biomes");
@@ -129,7 +130,7 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
 
   async function showCountry(code: string) {
     const current = ++token;
-    const [{ getCountry }, names, { getCountryFacts }, { loadAdministrativeDivisions }] = await Promise.all([countriesModule(), namesModule(), factsModule(), divisionsModule()]);
+    const [{ getCountry }, names, { getCountryFacts }, { loadAdministrativeDivisions }, { getCountryConventions }] = await Promise.all([countriesModule(), namesModule(), factsModule(), divisionsModule(), conventionsModule()]);
     const country = getCountry(code);
     if (!country || current !== token) return;
     const iso2 = country.codes.iso2;
@@ -158,6 +159,9 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     }
     const population = facts?.population;
     const elevation = facts?.highestPoint?.elevationM;
+    const conventions = getCountryConventions(iso2);
+    const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const measures = { metric: "Metric", US: "US customary", UK: "Metric and imperial" } as const;
     render(`${country.flagEmoji} ${portuguese === country.name ? country.name : `${portuguese} · ${country.name}`}`, `Country or territory, ${country.codes.iso2}`, [
       ["Capital", list(capitals.length ? [...capitals] : [country.capital ?? ""]), capitals.length ? "Wikidata" : "GeoNames"],
       ["Population", population && `${number(population.value)}${population.year ? ` (${population.year})` : ""}`, "Wikidata"],
@@ -169,6 +173,10 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
       ["Neighbors", links(neighbours) ?? (country.neighbourCodes.length === 0 ? "None by land" : null), "GeoNames"],
       ["Driving side", facts?.drivingSide ? (facts.drivingSide === "left" ? "Left" : "Right") : null, "Wikidata"],
       ["Highest point", highest ? `${highest}${elevation ? `, ${number(elevation)} m` : ""}` : null, "Wikidata"],
+      ["UN region", conventions?.region ? [conventions.subregion?.name, conventions.region.name].filter(Boolean).join(", ") : null, "Unicode CLDR"],
+      ["Week starts", conventions ? weekdays[conventions.week.firstDay - 1] : null, "Unicode CLDR"],
+      ["Clock", conventions ? (conventions.hourCycle === "h12" || conventions.hourCycle === "h11" ? "12-hour (1:00 PM)" : "24-hour (13:00)") : null, "Unicode CLDR"],
+      ["Units", conventions ? `${measures[conventions.measurementSystem]}, ${conventions.temperatureUnit === "fahrenheit" ? "°F" : "°C"}, ${conventions.paperSize === "US-Letter" ? "Letter" : "A4"} paper` : null, "Unicode CLDR"],
       ["States and provinces", statesNode, "GeoNames"],
     ]);
   }
