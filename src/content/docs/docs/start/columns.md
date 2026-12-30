@@ -4,13 +4,13 @@ description: What each column of the Panorama spreadsheets means, with an exampl
 editUrl: false
 ---
 
-Every column of the spreadsheets attached to each release, in file order, with an example from a real row. How to download and open the files is in [Spreadsheets and newsrooms](/docs/start/sheets/). Numbers use a decimal comma; dates are `YYYY-MM-DD`; an empty cell means the source has no value, never zero.
+Every column of the [spreadsheets](/docs/start/sheets/), in file order, with a real example. Decimal comma; dates `YYYY-MM-DD`; an empty cell means no value, never zero.
 
-Most files end with `fonte` or `fonte_dados` (who to credit) and `snapshot_importado_em` (when Panorama took the data from the source, in UTC). They are left out of the lists below.
+Not listed: `fonte` or `fonte_dados` (who to credit) and `snapshot_importado_em` (when Panorama took the data, UTC), at the end of most files.
 
 ### paises-e-territorios.csv
 
-One row per country or territory (250). The columns from `capital_em_portugues` on come from Wikidata.
+One row per country or territory (250). From `capital_em_portugues` on, the source is Wikidata.
 
 - **`nome`**: Name in Portuguese\
   Example: Brasil
@@ -36,7 +36,7 @@ One row per country or territory (250). The columns from `capital_em_portugues` 
   Example: .br
 - **`area_km2`**: Area in square kilometers\
   Example: 8511965
-- **`fusos_horarios`**: Time zones (IANA names)\
+- **`fusos_horarios`**: Time zones, standard names\
   Example: America/Noronha, America/Belem, …
 - **`quantidade_de_fusos_horarios`**: How many time zones `fusos_horarios` lists\
   Example: 16
@@ -85,11 +85,11 @@ One row per country or territory (250). The columns from `capital_em_portugues` 
 - **`id_wikidata`**: Wikidata ID of the country\
   Example: Q155
 
-Neighbors and time zones come from GeoNames; the Wikidata columns are empty where Wikidata has no value or conflicting ones (`capital_em_portugues` is empty for 14 territories, Hong Kong and Norway among them). Population years differ, so compare countries with care.
+Wikidata columns are empty where Wikidata has no value or conflicting ones (`capital_em_portugues` is empty for 14, Hong Kong and Norway among them). Population years differ: compare with care.
 
 ### estados-e-provincias.csv
 
-One row per state, province or region, the first level below the country (3,803). The columns from `gentilico` to `id_wikidata` come from Wikidata and the Natural Earth map.
+One row per state, province or region (3,803). From `gentilico` to `id_wikidata`, the sources are Wikidata and the Natural Earth map.
 
 - **`codigo_geonames`**: GeoNames code: country, dot, `codigo_regional_1`\
   Example: BR.14
@@ -121,7 +121,7 @@ One row per state, province or region, the first level below the country (3,803)
   Example: Wikidata
 - **`tem_a_capital_do_pais`**: `sim` when the country's capital lies in it\
   Example: não
-- **`fusos_horarios`**: Time zones of its places (IANA names), most used first\
+- **`fusos_horarios`**: Time zones of its places, most used first\
   Example: America/Cuiaba, America/Sao_Paulo
 - **`quantidade_de_fusos_horarios`**: How many time zones `fusos_horarios` lists\
   Example: 2
@@ -160,11 +160,11 @@ One row per state, province or region, the first level below the country (3,803)
 - **`quantidade_de_biomas`**: Brazil only: how many biomes\
   Example: 3
 
-Sources: GeoNames (names, codes, seats, time zones), Wikidata (ISO codes, capitals, demonyms, areas, populations, neighbors), the Natural Earth map (neighbors where Wikidata's list is incomplete, cross-border neighbors, coast), Anatel (area codes). Panorama compiled the biomes by hand from the official 2019 biome map. Limits: `capital` is empty for 171 rows, where the sources disagree or give none; population years vary, so the figures are not one series; and a place GeoNames files in the wrong zone adds that zone to `fusos_horarios` (Mato Grosso's `America/Sao_Paulo` comes from 2 of its 158 places).
+Biomes were compiled by hand from the official 2019 biome map. Limits: `capital` is empty for 171 rows; population years vary; and a place GeoNames puts in the wrong time zone adds it to `fusos_horarios` (Mato Grosso's `America/Sao_Paulo` comes from 2 of its 158 places).
 
 ### lugares-povoados-do-mundo.csv
 
-One row per populated place in GeoNames: cities and towns over 1,000 people, division seats, and their districts and neighborhoods (172,388). Places are not municipalities: a municipality can have several rows.
+One row per place (172,388): cities and towns over 1,000 people, state and district capitals, and their neighborhoods. A municipality can have several rows.
 
 - **`id_panorama`**: Panorama's permanent ID for the place\
   Example: panorama:global:place:geonames:6316295
@@ -188,11 +188,11 @@ One row per populated place in GeoNames: cities and towns over 1,000 people, div
   Example: -16,75722
 - **`longitude`**: Longitude in degrees\
   Example: -49,4375
-- **`tipo_geonames`**: Kind of place: `PPL` a place, `PPLC` a capital, `PPLA` to `PPLA4` division seats, `PPLX` a district or neighborhood inside a city\
+- **`tipo_geonames`**: Kind of place: `PPL` a place, `PPLC` a capital, `PPLA` to `PPLA4` seats of states and districts, `PPLX` a district or neighborhood inside a city\
   Example: PPL
 - **`populacao_informada_pela_fonte_ano_varia`**: Population GeoNames gives; its year varies by place, and it is not a census\
   Example: 19128
-- **`fuso_horario`**: Time zone (IANA name)\
+- **`fuso_horario`**: Time zone\
   Example: America/Sao_Paulo
 - **`data_atualizacao_geonames`**: When GeoNames last edited the record (any field, not the population date)\
   Example: 2025-06-12
@@ -222,7 +222,7 @@ One row per Brazilian area code (67), from Anatel.
 
 ### cotacoes-ptax-banco-central.csv and cotacoes-ptax-historico.csv
 
-PTAX closing exchange rates from the Central Bank of Brazil, for 10 currencies: the latest day (10 rows) and every business day of the last year (about 2,500 rows). Filter `moeda` for one currency.
+Central Bank of Brazil closing rates (PTAX), 10 currencies: latest day (10 rows) and the last year (about 2,500 rows). Filter `moeda` for one currency.
 
 - **`moeda`**: Currency code\
   Example: USD
