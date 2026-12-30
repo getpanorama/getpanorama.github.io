@@ -31,6 +31,46 @@ await getCountryName("DE", "ja"); // "ドイツ"
 await getCurrencyName("BRL", "pt-BR"); // "Real brasileiro"
 ```
 
+## Facts about countries and states
+
+Facts from Wikidata and the Natural Earth map: official languages, driving side, highest point, population with its year, and for each state its capital, neighbors, coast and area. A fact the source lacks is `null`.
+
+```ts
+import { getCountryFacts, loadDivisionFacts } from "@getpanorama/data/global/facts";
+
+getCountryFacts("BR");
+// { wikidataId: "Q155", capitalIds: ["Q2844"], officialLanguages: ["pt"], drivingSide: "right", landlocked: false,
+//   highestPoint: { wikidataId: "Q739484", elevationM: 2994 }, population: { value: 214211951, year: 2026 } }
+await loadDivisionFacts("BR-MT");
+// { wikidataId: "Q42824", capitalId: "Q170762", neighbours: ["BR.04", "BR.11", "BR.16", "BR.24", "BR.29", "BR.31"],
+//   neighboursSource: "wikidata", crossBorderNeighbours: ["BO.08"], coastal: false, areaKm2: 903208.03,
+//   population: { value: 3950330, year: 2026 } }
+```
+
+Capitals, demonyms and state names in 104 languages come from `global/names`:
+
+```ts
+import { getDemonym, getDivisionName, getCountryCapitalNames } from "@getpanorama/data/global/names";
+
+await getDemonym("BR", "en"); // "Brazilian"
+await getDemonym("BR-MT", "pt-BR"); // "mato-grossense"
+await getDivisionName("BR-MT", "ja"); // "マットグロッソ州"
+await getCountryCapitalNames("ZA", "en"); // ["Pretoria", "Cape Town", "Bloemfontein"]
+```
+
+A name Wikidata does not have in that language is `undefined`.
+
+## Brazilian biomes
+
+```ts
+import { getBiomesByState, getBiomeName } from "@getpanorama/data/brazil/biomes";
+
+getBiomesByState("MT").map((biome) => biome.name); // ["Amazônia", "Cerrado", "Pantanal"]
+getBiomeName("mata-atlantica", "en"); // "Atlantic Forest"
+```
+
+A state lists every biome any part of it lies in, in alphabetical order, as on the official 2019 biome map.
+
 ## Cities when you need them
 
 ```ts

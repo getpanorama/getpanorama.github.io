@@ -8,8 +8,8 @@ No programming needed: every release of Panorama comes with its data as spreadsh
 
 | File | What is in it |
 |---|---|
-| [paises-e-territorios.csv](https://github.com/getpanorama/panorama/releases/latest/download/paises-e-territorios.csv) | 250 countries and territories: name in Portuguese and English, flag, capital, continent, currencies, languages, dialing code (DDI) |
-| [estados-e-provincias.csv](https://github.com/getpanorama/panorama/releases/latest/download/estados-e-provincias.csv) | States and provinces of every country |
+| [paises-e-territorios.csv](https://github.com/getpanorama/panorama/releases/latest/download/paises-e-territorios.csv) | 250 countries and territories: name in Portuguese and English, flag, capital, continent, currencies, languages, dialing code (DDI), neighbors, time zones, and facts from Wikidata (demonym, official languages, driving side, highest point, population with its year) |
+| [estados-e-provincias.csv](https://github.com/getpanorama/panorama/releases/latest/download/estados-e-provincias.csv) | States and provinces of every country: capital, time zones, bordering states, coast, area, population with its year; for Brazil also the region, area codes (DDD) and biomes |
 | [ddd-por-estado.csv](https://github.com/getpanorama/panorama/releases/latest/download/ddd-por-estado.csv) | Brazilian area codes (DDD) and the states each one covers. There is no list by city: Anatel's [PGCN.csv](https://www.anatel.gov.br/dadosabertos/PDA/Codigo_Nacional/PGCN.csv) gives every municipality with its DDD |
 | [cotacoes-ptax-banco-central.csv](https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-banco-central.csv) | The Central Bank of Brazil's closing exchange rate (PTAX) for 10 currencies, on the latest business day when the release was made |
 | [cotacoes-ptax-historico.csv](https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-historico.csv) | The same rates for every business day of the last 365 days |
@@ -53,7 +53,8 @@ Before you publish:
 
 - `lugares-povoados-do-mundo.csv` lists places, not municipalities. Rows with `tipo_geonames` = `PPLX` are neighborhoods inside a larger place: leave them out before adding up populations.
 - `populacao_informada_pela_fonte_ano_varia` is the population GeoNames records, and its year varies from place to place (`data_atualizacao_geonames` says when the row last changed). It is not a census.
-- There is no population by country, state or province. For Brazil, IBGE publishes the official figures.
+- The country and state files have `populacao_wikidata`: the latest figure Wikidata gives, with its year in `ano_da_populacao_wikidata`. Years differ from row to row, and it is not a census: for Brazil, IBGE publishes the official figures.
+- In the states file, `capital` is empty where the sources disagree or give none, and `fonte_da_capital` says whether it came from Wikidata or GeoNames. `biomas` lists every biome any part of a Brazilian state lies in, in alphabetical order, not by area.
 
 ## Citing
 
@@ -63,6 +64,6 @@ Ready-made credit lines (in Portuguese, as most readers of these files need them
 - News: "Fonte: GDELT Project (https://www.gdeltproject.org/), via Panorama." GDELT's terms require this credit.
 - Exchange rates: "Fonte: Banco Central do Brasil, PTAX (fechamento)." The selling rate (`cotacao_venda`) is the one usually quoted.
 - Area codes: "Fonte: Anatel, Códigos Nacionais."
-- Countries, states and cities: "Fonte: GeoNames (CC BY 4.0) e Natural Earth."
+- Countries, states and cities: "Fonte: GeoNames (CC BY 4.0) e Natural Earth." With the Wikidata columns (population, capitals in Portuguese, demonyms): "Fonte: GeoNames (CC BY 4.0), Natural Earth e Wikidata."
 
 You may use the data in commercial work. Publishing a chart, a table in an article or a figure needs only the credit. The PTAX data is under the Open Database License: its share-alike rule applies only when you redistribute the database itself, changed or not, not to a chart or a price you work out from it. Each [dataset page](/docs/datasets/) gives the full source, license and attribution text.

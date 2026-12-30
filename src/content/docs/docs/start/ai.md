@@ -4,7 +4,7 @@ description: Let Claude, Cursor and other MCP clients answer with Panorama's dat
 editUrl: false
 ---
 
-Panorama includes a [Model Context Protocol](https://modelcontextprotocol.io) server. An assistant connected to it answers questions about countries, cities, names, exchange rates and the week's trends with real data instead of guessing. It runs on your computer, needs no API key and makes no network calls, and every answer carries the dataset version, the import date and the attribution to keep.
+Panorama includes a [Model Context Protocol](https://modelcontextprotocol.io) server. An assistant connected to it answers questions about countries, states and their facts (capitals, neighbors, population, Brazil's biomes), cities, names, exchange rates and the week's trends with real data instead of guessing. It runs on your computer, needs no API key and makes no network calls, and every answer carries the dataset version, the import date and a `cite` line with the credit to keep.
 
 It works with assistants that run local MCP servers: Claude Desktop, Claude Code, Cursor and VS Code. ChatGPT connects only to MCP servers on the internet, so it cannot use this one.
 
@@ -25,7 +25,7 @@ The server runs on Node.js 18.20 or newer. Download the LTS installer from [node
 
 3. Save the file and quit Claude Desktop completely (on macOS from the menu bar, *Claude > Quit*; closing the window is not enough), then open it again.
 
-The first start downloads the package (about 24 MB) once, so give it a minute.
+The first start downloads the package (about 33 MB) once, so give it a minute.
 
 ## Claude Code, Cursor and VS Code
 
@@ -53,8 +53,9 @@ Ask something only Panorama can answer, such as "Using Panorama, what were the m
 - "Quanto estava o dólar no Natal de 2025?"
 - "Which countries use the euro, and what is each one called in Japanese?"
 - "Which cities in São Paulo state have over a million people?"
+- "Quais estados fazem divisa com Mato Grosso, e em quais biomas ele está?"
 - "What did Brazil read on Wikipedia last week, and how much was it in the news?"
 
-The data are a dated snapshot: "last week" is the latest week in the installed version, and the newest exchange rate is the last business day before that release, not today's.
+Answers are compact JSON, and long lists come in pages (50 countries or 60 states at a time); the assistant asks for the next page when it needs it. The data are a dated snapshot: "last week" is the latest week in the installed version, and the newest exchange rate is the last business day before that release, not today's.
 
 The [CLI and MCP reference](/docs/cli/#use-with-ai-assistants-mcp) lists every tool. Agents that read the docs can start from [llms.txt](/llms.txt) and the [guide for AI agents](/docs/agents/).
