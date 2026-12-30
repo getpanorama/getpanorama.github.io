@@ -48,7 +48,8 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
   };
   const rateOf = new Map(data.rates.map((rate) => [rate.code, rate]));
   const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-  const reais = (value: number) => `R$ ${value.toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 5 })}`;
+  // Reais the way Brazilians write them (R$ 5,6768): "R$ 5.6768" reads as five thousand in Brazil.
+  const reais = (value: number) => `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 5 })}`;
 
   // The modules load on the first keystroke (or a link with ?q=), not with the page.
   const countriesModule = () => import("@getpanorama/data/global/countries");
