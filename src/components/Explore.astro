@@ -36,15 +36,16 @@ const examples = ["Brasil", "Japão", "Bahia", "São Paulo", "Portugal", "Texas"
   const divisionsModule = () => import("@getpanorama/data/global/divisions/load");
   const areaCodesModule = () => import("@getpanorama/data/brazil/area-codes");
   const biomesModule = () => import("@getpanorama/data/brazil/biomes");
-  const citiesModule = () => import("@getpanorama/data/global/cities/load");
   // Every state and province in the world (about 100 KB gzipped): only when no country or Brazilian state is an exact match.
   let worldDivisions: Promise<typeof import("@getpanorama/data/global/divisions")> | undefined;
 
-  // IBGE's five regions: the first digit of each state's code.
+  // Brazil's five official regions, and each state's IANA time zones (most follow Brasília; Pernambuco includes Fernando de
+  // Noronha, Amazonas its western strip). Fixed lists: loading the towns file only for this row cost 190 KB per state.
   const regions: Record<string, string> = {};
   for (const [region, states] of Object.entries({ "North (Norte)": "AC AP AM PA RO RR TO", "Northeast (Nordeste)": "AL BA CE MA PB PE PI RN SE", "Central-West (Centro-Oeste)": "DF GO MT MS", "Southeast (Sudeste)": "ES MG RJ SP", "South (Sul)": "PR RS SC" })) {
     for (const state of states.split(" ")) regions[`BR-${state}`] = region;
   }
+  const brazilZones: Record<string, string[]> = { "BR-AC": ["America/Rio_Branco"], "BR-AM": ["America/Manaus", "America/Eirunepe"], "BR-RO": ["America/Porto_Velho"], "BR-RR": ["America/Boa_Vista"], "BR-MT": ["America/Cuiaba"], "BR-MS": ["America/Campo_Grande"], "BR-PE": ["America/Noronha", "America/Recife"] };
 
   const fold = (text: string) => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’\-]/g, " ").replace(/\s+/g, " ").trim();
   const number = (value: number) => value.toLocaleString("en-US");
@@ -170,8 +171,8 @@ const examples = ["Brasil", "Japão", "Bahia", "São Paulo", "Portugal", "Texas"
     const subtitle = document.createElement("span");
     subtitle.append(brazil ? `State of ${country.flagEmoji} ` : `State or province of ${country.flagEmoji} `, link(country.name, countryCode), division.isoCode ? `, ${division.isoCode}` : "");
     const neighbourSource = facts?.neighboursSource === "natural-earth" ? "Natural Earth" : "Wikidata";
-    const dl = render(division.name, subtitle, [
-      ["Region", brazil ? regions[division.isoCode!] : null, "IBGE"],
+    render(division.name, subtitle, [
+      ["Region", brazil ? regions[division.isoCode!] : null, "Official regions"],
       ["Capital", capital, "Wikidata"],
       ["Population", population && `${number(population.value)}${population.year ? ` (${population.year})` : ""}`, "Wikidata"],
       ["Area", facts?.areaKm2 ? `${number(Math.round(facts.areaKm2))} km²` : null, "Wikidata"],
@@ -180,16 +181,9 @@ const examples = ["Brasil", "Japão", "Bahia", "São Paulo", "Portugal", "Texas"
       ["Coast", facts?.coastal === null || facts?.coastal === undefined ? null : facts.coastal ? "Yes" : "No", "Natural Earth"],
       ["Area codes (DDD)", areaCodes?.length ? areaCodes.join(", ") : null, "Anatel"],
       ["Biomes", biomes?.length ? biomes.join(", ") : null, "IBGE, 2019"],
-      // A one-zone country gives the zone of all its states; Brazil's are read from its towns, after the rest.
-      ["Time zones", country.timeZones.length === 1 ? offsets(country.timeZones) : brazil ? "…" : null, country.timeZones.length === 1 ? "IANA" : "GeoNames"],
+      // A one-zone country gives the zone of all its states; Brazil's come from the fixed list above.
+      ["Time zones", country.timeZones.length === 1 ? offsets(country.timeZones) : brazil && division.isoCode ? offsets(brazilZones[division.isoCode] ?? ["America/Sao_Paulo"]) : null, "IANA"],
     ]);
-    if (!brazil || country.timeZones.length === 1) return;
-    const zoneValue = dl.lastElementChild?.firstElementChild;
-    const places = await (await citiesModule()).loadCities(countryCode);
-    if (current !== token || !zoneValue) return;
-    const zones = [...new Set(places.filter((place) => place.administrativeCodes.level1 === division.admin1Code).map((place) => place.timezone))];
-    if (zones.length) zoneValue.textContent = offsets(zones);
-    else { zoneValue.parentElement?.previousElementSibling?.remove(); zoneValue.parentElement?.remove(); }
   }
 
   function show(id: string, push = true) {
