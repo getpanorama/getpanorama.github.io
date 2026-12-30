@@ -5,9 +5,9 @@ template: splash
 editUrl: false
 hero:
   title: The world fits.
-  tagline: Countries, states, cities and exchange rates for JavaScript. Offline, typed and sourced.
+  tagline: Countries, states, cities and exchange rates. Look them up, download spreadsheets, or use them in code.
   actions:
-    - text: Explore
+    - text: Look up a country or state
       link: /explore/
       variant: primary
     - text: Get started
@@ -16,9 +16,6 @@ hero:
     - text: Spreadsheets (CSV)
       link: /docs/start/sheets/
       variant: secondary
-    - text: Browse the datasets
-      link: /docs/datasets/
-      variant: minimal
 ---
 
 import ThisWeek from "../../components/ThisWeek.astro";
@@ -28,9 +25,10 @@ npm install @getpanorama/data
 ```
 
 ```ts
-import { getCountry } from "@getpanorama/data/global/countries";
+import { getCountry } from
+  "@getpanorama/data/global/countries";
 
-getCountry("JP"); // name, capital, currencies, languages, time zones, flag
+getCountry("JP")?.capital; // "Tokyo"
 ```
 
 ## What's inside
@@ -47,11 +45,11 @@ getCountry("JP"); // name, capital, currencies, languages, time zones, flag
 
 Works offline, no API key. Every dataset says where it came from. Free and open source.
 
-<ThisWeek />
-
 ## Pick your path
 
 - [Spreadsheets](/docs/start/sheets/): CSV files for Excel and Google Sheets, no code.
 - [JavaScript and TypeScript](/docs/start/js/)
 - [AI assistants](/docs/start/ai/): Claude, Cursor and others.
 - [Python and other languages](/docs/start/python/)
+
+<ThisWeek />

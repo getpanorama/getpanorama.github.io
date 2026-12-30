@@ -40,3 +40,5 @@ h1, h2, h3, .hero h1 { letter-spacing: -0.02em; }
 .sl-link-button.primary { font-weight: 700; font-size: 1.25rem; }
 /* Long codes and URLs wrap inside table cells, so no table scrolls sideways (keyboard users could not reach it). */
 .sl-markdown-content :is(th, td), .sl-markdown-content :is(th, td) * { overflow-wrap: anywhere; }
+/* A little less side padding in code blocks on phones, so short samples fit a 390 px screen without scrolling. */
+@media (max-width: 30rem) { .expressive-code { --ec-codePadInl: 0.75rem; } }
