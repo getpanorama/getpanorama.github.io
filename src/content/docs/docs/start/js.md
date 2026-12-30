@@ -51,13 +51,23 @@ import { loadCities } from "@getpanorama/data/global/cities/load";
 const cities = await loadCities("BR"); // loaded only when you ask
 ```
 
+## States of a country
+
+```ts
+import { loadAdministrativeDivisions } from "@getpanorama/data/global/divisions/load";
+
+const states = await loadAdministrativeDivisions("BR"); // 27, loaded only when you ask
+states.find((state) => state.isoCode === "BR-SP")?.name; // "São Paulo"
+```
+
 ## Brazil
 
 ```ts
-import { getStatesByAreaCode } from "@getpanorama/data/brazil/area-codes";
+import { getStatesByAreaCode, getAreaCodesByState } from "@getpanorama/data/brazil/area-codes";
 import { getBiomesByState } from "@getpanorama/data/brazil/biomes";
 
 getStatesByAreaCode("61").map((state) => state.isoCode); // ["BR-DF", "BR-GO"]
+getAreaCodesByState("SP").map((code) => code.areaCode); // ["11", "12", …, "19"]
 getBiomesByState("MT").map((biome) => biome.name); // ["Amazônia", "Cerrado", "Pantanal"]
 ```
 

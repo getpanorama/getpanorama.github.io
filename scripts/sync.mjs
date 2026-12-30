@@ -55,6 +55,9 @@ const pages = {
   "docs/VERSIONING.md": { route: "docs/trust/versioning", title: "Versioning", description: "How the package and the datasets are versioned." },
   "CHANGELOG.md": { route: "docs/changelog", title: "Changelog", description: "What changed in each version." },
 };
+// Pages kept out of the site search: release notes and versioning rules answer few readers' questions, and their
+// old wording ("estados", "dólar") would rank above the pages that explain the data.
+const unsearched = new Set(["docs/changelog", "docs/trust/versioning"]);
 const routeOf = new Map(Object.entries(pages).map(([path, page]) => [path, `/${page.route}/`]));
 
 function rewriteLinks(markdown, from) {
@@ -77,7 +80,7 @@ const write = async (route, fields, body) => {
 for (const [path, page] of Object.entries(pages)) {
   // The page title replaces the document's own H1.
   const body = rewriteLinks((await read(path)).replace(/^# .*\n/, ""), path);
-  await write(page.route, { title: page.title, description: page.description, editUrl: false }, `> Documents version ${version}. [Source on GitHub](${blob(path)}).\n\n${body}`);
+  await write(page.route, { title: page.title, description: page.description, editUrl: false, ...(unsearched.has(page.route) ? { pagefind: false } : {}) }, `> Documents version ${version}. [Source on GitHub](${blob(path)}).\n\n${body}`);
 }
 
 // Dataset pages: manifest (source, period, limits) + schema catalog (fields) + the package catalog (subpath, CSVs).
@@ -113,6 +116,8 @@ for (const row of rows) {
   const sources = manifest.sources ?? (manifest.source ? [manifest.source] : []);
   const counts = Object.entries(manifest.counts ?? {}).filter(([, value]) => typeof value === "number");
   const period = manifest.referencePeriod && typeof manifest.referencePeriod === "object" ? `${manifest.referencePeriod.from} to ${manifest.referencePeriod.to}` : manifest.referencePeriod;
+  // PTAX: the latest closing of each currency, in reais, so the page answers "how much is the dollar" without code.
+  const latestRates = manifest.id === "bcb-ptax" ? await readJson(posix.join(posix.dirname(row.manifestPath), "observations.json")) : [];
   const fieldType = (field) => `${field.type}${field.nullable ? " or null" : ""}`;
   const body = [
     `> Dataset \`${manifest.id}\` ${manifest.datasetVersion}, in package version ${version}.`,
@@ -125,6 +130,11 @@ for (const row of rows) {
     ...counts.map(([key, value]) => `- **${key}:** ${value.toLocaleString("en-US")}`),
     `- **Content hash:** \`${manifest.contentSha256.slice(0, 16)}…\``,
     "",
+    ...(latestRates.length ? [
+      "## Latest rates", "",
+      `Reais per unit, sell rate, closing of ${latestRates[0].referenceDate}.`, "",
+      ...latestRates.map((quote) => `- **${quote.baseCurrency}:** R$ ${quote.rateSell.toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 5 })}`), "",
+    ] : []),
     "## Sources and attribution",
     "",
     ...sources.flatMap((item) => [
@@ -193,7 +203,7 @@ if (existsSync(join(source, trendsPath, "manifest.json"))) {
     "",
     "The lists show what people read, including adult, violent and crime topics, and traffic Wikimedia did not recognize as automated, as the sources report them. Check a surprising row before you publish it.",
     "",
-    ...(brazil.length ? ["## Most read in Brazil", "", "By views, all languages, from Wikimedia's list for readers in Brazil. Views are rounded by Wikimedia. The Portuguese Wikipedia list below is a different one: it counts readers in Portugal, Brazil and everywhere else.", "", ...brazil.map((row) => `${row.rank}. ${link(row)} — ${row.views.toLocaleString("en-US")} views`), ""] : []),
+    ...(brazil.length ? ["## Most read in Brazil", "", "By views, all languages, from Wikimedia's list for readers in Brazil; (en) or (pt) after a title is the Wikipedia edition. Views are rounded by Wikimedia. The Portuguese Wikipedia list below is a different one: it counts readers in Portugal, Brazil and everywhere else.", "", ...brazil.map((row) => `${row.rank}. ${link(row)} (${row.language}) — ${row.views.toLocaleString("en-US")} views`), ""] : []),
     "",
     "## Wikipedia", "",
     ...languages.map(section),
