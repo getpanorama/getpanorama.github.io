@@ -6,18 +6,16 @@ editUrl: false
 
 No programming needed: every release of Panorama comes with its data as spreadsheet files (CSV). Click a file to download it, then open it in Excel, LibreOffice or Google Sheets. The column names and the country names are in Portuguese.
 
-| File | What is in it |
-|---|---|
-| [paises-e-territorios.csv](https://github.com/getpanorama/panorama/releases/latest/download/paises-e-territorios.csv) | 250 countries and territories: name in Portuguese and English, flag, capital, continent, currencies, languages, dialing code (DDI), neighbors, time zones, and facts from Wikidata (demonym, official languages, driving side, highest point, population with its year) |
-| [estados-e-provincias.csv](https://github.com/getpanorama/panorama/releases/latest/download/estados-e-provincias.csv) | States and provinces of every country: capital, time zones, bordering states, coast, area, population with its year; for Brazil also the region, area codes (DDD) and biomes |
-| [ddd-por-estado.csv](https://github.com/getpanorama/panorama/releases/latest/download/ddd-por-estado.csv) | Brazilian area codes (DDD) and the states each one covers. There is no list by city: Anatel's [PGCN.csv](https://www.anatel.gov.br/dadosabertos/PDA/Codigo_Nacional/PGCN.csv) gives every municipality with its DDD |
-| [cotacoes-ptax-banco-central.csv](https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-banco-central.csv) | The Central Bank of Brazil's closing exchange rate (PTAX) for 10 currencies, on the latest business day when the release was made |
-| [cotacoes-ptax-historico.csv](https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-historico.csv) | The same rates for every business day of the last 365 days |
-| [em-alta-na-wikipedia.csv](https://github.com/getpanorama/panorama/releases/latest/download/em-alta-na-wikipedia.csv) | The week's most read Wikipedia articles, by language and by country |
-| [atencao-do-noticiario-por-pais.csv](https://github.com/getpanorama/panorama/releases/latest/download/atencao-do-noticiario-por-pais.csv) | How much the news covered events in each country, in the latest complete week |
-| [populacao-regional-europeia.csv](https://github.com/getpanorama/panorama/releases/latest/download/populacao-regional-europeia.csv) | Population of European regions (Eurostat) |
-| [lugares-povoados-do-mundo.csv](https://github.com/getpanorama/panorama/releases/latest/download/lugares-povoados-do-mundo.csv) | Every city, town and village over 1,000 people in the world (large: about 38 MB) |
-| [LICENCAS.md](https://github.com/getpanorama/panorama/releases/latest/download/LICENCAS.md) | Who to credit for each file (a text file) |
+- **[paises-e-territorios.csv](https://github.com/getpanorama/panorama/releases/latest/download/paises-e-territorios.csv)**: 250 countries and territories: name in Portuguese and English, flag, capital, continent, currencies, languages, dialing code (DDI), neighbors, time zones, and facts from Wikidata (demonym, official languages, driving side, highest point, population with its year)
+- **[estados-e-provincias.csv](https://github.com/getpanorama/panorama/releases/latest/download/estados-e-provincias.csv)**: States and provinces of every country: capital, time zones, bordering states, coast, area, population with its year; for Brazil also the region, area codes (DDD) and biomes
+- **[ddd-por-estado.csv](https://github.com/getpanorama/panorama/releases/latest/download/ddd-por-estado.csv)**: Brazilian area codes (DDD) and the states each one covers. There is no list by city: Anatel's [PGCN.csv](https://www.anatel.gov.br/dadosabertos/PDA/Codigo_Nacional/PGCN.csv) gives every municipality with its DDD
+- **[cotacoes-ptax-banco-central.csv](https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-banco-central.csv)**: The Central Bank of Brazil's closing exchange rate (PTAX) for 10 currencies, on the latest business day when the release was made
+- **[cotacoes-ptax-historico.csv](https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-historico.csv)**: The same rates for every business day of the last 365 days
+- **[em-alta-na-wikipedia.csv](https://github.com/getpanorama/panorama/releases/latest/download/em-alta-na-wikipedia.csv)**: The week's most read Wikipedia articles, by language and by country
+- **[atencao-do-noticiario-por-pais.csv](https://github.com/getpanorama/panorama/releases/latest/download/atencao-do-noticiario-por-pais.csv)**: How much the news covered events in each country, in the latest complete week
+- **[populacao-regional-europeia.csv](https://github.com/getpanorama/panorama/releases/latest/download/populacao-regional-europeia.csv)**: Population of European regions (Eurostat)
+- **[lugares-povoados-do-mundo.csv](https://github.com/getpanorama/panorama/releases/latest/download/lugares-povoados-do-mundo.csv)**: Every city, town and village over 1,000 people in the world (large: about 38 MB)
+- **[LICENCAS.md](https://github.com/getpanorama/panorama/releases/latest/download/LICENCAS.md)**: Who to credit for each file (a text file)
 
 The files are a snapshot taken when the release was made: they do not update by themselves. A new release usually comes out every week, and these links always point to the latest one. For today's exchange rate, check the Central Bank of Brazil's site.
 
