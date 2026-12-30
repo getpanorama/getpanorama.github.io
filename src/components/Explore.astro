@@ -25,8 +25,8 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
 ---
 <div class="explore">
   <input id="explore-q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"
-    placeholder="Brasil, Japan, Bahia, SP…" aria-label="Country or state" aria-describedby="explore-hint" />
-  <p id="explore-hint" class="hint">Countries and states, in English or Portuguese. Cities aren't searchable here yet. Try {examples.map((name, index) => <>{index > 0 && ", "}<a href={`?q=${encodeURIComponent(name)}`} data-q={name}>{name}</a></>)}.</p>
+    placeholder="Brasil, Japan, Bahia, Campinas…" aria-label="Country, state or Brazilian city" aria-describedby="explore-hint" />
+  <p id="explore-hint" class="hint">Countries and states, in English or Portuguese, and Brazilian cities. Try {examples.map((name, index) => <>{index > 0 && ", "}<a href={`?q=${encodeURIComponent(name)}`} data-q={name}>{name}</a></>)}.</p>
   <p id="explore-others" class="others" hidden></p>
   <div id="explore-result" aria-live="polite"></div>
   <script type="application/json" id="explore-data" set:html={JSON.stringify({ rates, namesakes, places })} />
@@ -35,7 +35,7 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
 
 <script>
   type Row = [label: string, value: string | Node | null | undefined, source?: string];
-  type Hit = { kind: "country"; code: string; name: string; flag: string } | { kind: "division"; code: string; name: string; country: string; flag: string };
+  type Hit = { kind: "country"; code: string; name: string; flag: string } | { kind: "division" | "place"; code: string; name: string; country: string; flag: string };
 
   const input = document.getElementById("explore-q") as HTMLInputElement;
   const hint = document.getElementById("explore-hint")!;
@@ -56,6 +56,8 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
   const factsModule = () => import("@getpanorama/data/global/facts");
   const conventionsModule = () => import("@getpanorama/data/global/conventions");
   const divisionsModule = () => import("@getpanorama/data/global/divisions/load");
+  // Brazil's places (about 190 KB gzipped): only when the query is not exactly a country.
+  const citiesModule = () => import("@getpanorama/data/global/cities/load");
   const areaCodesModule = () => import("@getpanorama/data/brazil/area-codes");
   const biomesModule = () => import("@getpanorama/data/brazil/biomes");
   // Every state and province in the world (about 100 KB gzipped): only when no country or Brazilian state is an exact match.
@@ -233,7 +235,33 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
 
   function show(id: string, push = true) {
     if (push) history.pushState({ id }, "", `?id=${encodeURIComponent(id)}`);
-    return id.includes(".") ? showDivision(id) : showCountry(id);
+    return id.startsWith("place:") ? showPlace(id) : id.includes(".") ? showDivision(id) : showCountry(id);
+  }
+
+  // A Brazilian city, town or neighborhood: "place:BR:<GeoNames ID>".
+  const placeKinds: Record<string, string> = { PPLC: "National capital", PPLA: "State capital", PPLA2: "Seat of a municipality", PPLX: "Neighborhood or district" };
+  async function showPlace(id: string) {
+    const current = ++token;
+    const [, countryCode, sourceId] = id.split(":");
+    const [{ loadCities }, { getCountry }, { loadAdministrativeDivisions }] = await Promise.all([citiesModule(), countriesModule(), divisionsModule()]);
+    const [places, divisions] = await Promise.all([loadCities(countryCode), loadAdministrativeDivisions(countryCode)]);
+    const place = places.find((item) => item.sourceId === sourceId);
+    const country = getCountry(countryCode);
+    if (!place || !country || current !== token) return;
+    const division = divisions.find((item) => item.admin1Code === place.administrativeCodes.level1);
+    const subtitle = document.createElement("span");
+    subtitle.append(`Place in `, ...(division ? [link(division.name, division.code), ", "] : []), `${country.flagEmoji} `, link(country.name, countryCode));
+    const coordinates = document.createElement("a");
+    coordinates.href = `https://www.openstreetmap.org/?mlat=${place.latitude}&mlon=${place.longitude}#map=12/${place.latitude}/${place.longitude}`;
+    coordinates.textContent = `${place.latitude.toFixed(4)}, ${place.longitude.toFixed(4)}`;
+    coordinates.rel = "noopener";
+    render(place.name, subtitle, [
+      ["Kind", placeKinds[place.featureCode] ?? "Town or city", "GeoNames"],
+      ["Municipality", place.administrativeLevel2Name && place.administrativeLevel2Name !== place.name ? place.administrativeLevel2Name : null, "GeoNames"],
+      ["Population", place.population ? number(place.population) : null, "GeoNames"],
+      ["Time zone", `${offsets([place.timezone])} (${place.timezone})`, "IANA"],
+      ["Coordinates", coordinates, "GeoNames"],
+    ]);
   }
 
   let brazilStates: Promise<readonly { code: string; name: string; isoCode: string | null }[]> | undefined;
@@ -277,6 +305,19 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
       if (namesake.folded === folded) ranked.push({ hit: { kind: "division", code: namesake.code, name: namesake.name, country: getCountry(namesake.countryCode)?.name ?? namesake.countryCode, flag: flagOf(namesake.countryCode) }, rank: 0 });
     }
     const exactCountry = ranked.some((item) => item.rank === 0);
+    // Brazilian places, unless the query is exactly a country: "salvador" is the city first, "são paulo" asks which one.
+    if (folded.length >= 3 && !exactCountry) {
+      const { searchCities } = await citiesModule();
+      const statesByAdmin = new Map(states.map((state) => [state.code.split(".")[1], state.name]));
+      let exactPlace = false;
+      for (const place of (await searchCities("BR", query)).slice(0, 8)) {
+        const name = fold(place.name);
+        // Several towns share a name ("campinas", "bom jesus"): the largest one is the match, the others come under "Also".
+        const value = name === folded ? (exactPlace ? 1 : 0) : name.startsWith(folded) ? 1 : name.split(" ").some((word) => word.startsWith(folded)) ? 2 : 9;
+        if (value === 0) exactPlace = true;
+        if (value < 9) ranked.push({ hit: { kind: "place", code: `place:BR:${place.sourceId}`, name: place.name, country: statesByAdmin.get(place.administrativeCodes.level1) ?? "Brazil", flag: flagOf("BR") }, rank: value });
+      }
+    }
     // Brazilian states also answer to their two letters ("SP").
     let exactState = false;
     for (const state of states) {
@@ -296,7 +337,7 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     return (ranked.length ? ranked : loose).sort((x, y) => x.rank - y.rank);
   }
 
-  const label = (hit: Hit) => `${hit.flag} ${hit.name}${hit.kind === "division" ? `, ${hit.country}` : ""}`;
+  const label = (hit: Hit) => `${hit.flag} ${hit.name}${hit.kind === "place" ? `, city in ${hit.country}` : hit.kind === "division" ? `, state of ${hit.country}` : ""}`;
 
   // Two or more equally good matches ("coreia", "georgia", "rio"): let the reader pick instead of guessing.
   function showChoices(hits: Hit[]) {
@@ -340,7 +381,7 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
         const sheet = document.createElement("a");
         sheet.href = data.places;
         sheet.textContent = "the places spreadsheet";
-        empty.append("Nothing found. Try a country or state in English or Portuguese, or a code like SP or US-GA. Cities aren't covered here; they are in ", sheet, ".");
+        empty.append("Nothing found. Try a country or state in English or Portuguese, a Brazilian city, or a code like SP or US-GA. Cities in other countries are in ", sheet, ".");
         result.replaceChildren(empty);
       } else result.replaceChildren();
       return;
@@ -355,7 +396,7 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     const [first, ...rest] = hits.map((item) => item.hit);
     const more = rest.slice(0, 6);
     others.hidden = more.length === 0;
-    others.replaceChildren(...(more.length ? ["Also: ", ...more.flatMap((hit, index) => [index ? ", " : "", link(`${hit.name}${hit.kind === "division" ? ` (${hit.country})` : ""}`, hit.code)])] : []));
+    others.replaceChildren(...(more.length ? ["Also: ", ...more.flatMap((hit, index) => [index ? ", " : "", link(`${hit.name}${hit.kind !== "country" ? ` (${hit.country})` : ""}`, hit.code)])] : []));
     await show(first.code, false);
   }
 
