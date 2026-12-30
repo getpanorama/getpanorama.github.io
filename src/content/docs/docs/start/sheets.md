@@ -43,8 +43,8 @@ Dialing codes have no plus sign (`55`, `1 876`) so spreadsheets don't treat them
 Before you publish:
 
 - Check `semana_inicio` and `semana_fim`. Wikimedia publishes a week a few days after it ends.
-- For what Brazil read, use rows where `lista` is `por pais` and `codigo_pais_iso2` is `BR`. The Portuguese edition is read everywhere.
-- `por pais` lists have only the ranking: no comparison columns, rounded counts (`visualizacoes_no_ranking`), mixed language editions.
+- For what Brazil read, use rows where `lista` is `por país` and `codigo_pais_iso2` is `BR`. The Portuguese edition is read everywhere.
+- `por país` lists have only the ranking: no comparison columns, rounded counts (`visualizacoes_no_ranking`), mixed language editions.
 - They hold only each list's top articles, not per-country readers of any article.
 - Lists may include adult content and bot traffic. Check surprising rows.
 - Don't headline a `base_pequena` = `sim` row: it is often a page that had almost no readers, or a renamed one. One topic can appear twice under two titles.
