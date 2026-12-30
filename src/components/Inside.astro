@@ -1,0 +1,39 @@
+---
+// What the package holds, from the synced release (scripts/sync.mjs writes src/stats.json).
+import stats from "../stats.json";
+---
+<ul class="inside" aria-label="What is inside">
+  {stats.map((item) => (
+    <li><strong>{item.value}</strong><span>{item.label}</span></li>
+  ))}
+</ul>
+
+<style>
+  .inside {
+    list-style: none;
+    padding: 0;
+    margin: 1.5rem 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 0.75rem;
+  }
+  .inside li {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+    background: var(--sl-color-bg-nav);
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .inside strong {
+    font-size: 1.75rem;
+    line-height: 1.1;
+    color: var(--sl-color-accent);
+  }
+  .inside span {
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+</style>
