@@ -229,7 +229,10 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     const source = document.createElement("a");
     source.href = "/docs/datasets/bcb-ptax/";
     source.textContent = "Banco Central PTAX";
-    subtitle.append(`Reais per unit, sell rate, closing of ${day(data.rates[0].date)}. `, source, ", 10 currencies only.");
+    const history = document.createElement("a");
+    history.href = "https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-historico.csv";
+    history.textContent = "Every closing of the last 12 months (spreadsheet, CSV)";
+    subtitle.append(`Reais per unit, sell rate, closing of ${day(data.rates[0].date)}. `, source, ", 10 currencies only. ", history, ".");
     render("Exchange rates", subtitle, data.rates.map((rate) => [`${currencyName.of(rate.code) ?? rate.code} (${rate.code})`, reais(rate.sell)]));
   }
 
