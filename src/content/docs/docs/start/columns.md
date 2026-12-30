@@ -10,7 +10,7 @@ Not listed: `fonte` or `fonte_dados` (who to credit) and `snapshot_importado_em`
 
 ### paises-e-territorios.csv
 
-One row per country or territory (250). From `capital_em_portugues` on, the source is Wikidata.
+One row per country or territory (250). From `capital_em_portugues` to `id_wikidata`, the source is Wikidata; from `regiao_onu` on, Unicode CLDR.
 
 - **`nome`**: Name in Portuguese\
   Example: Brasil
@@ -84,6 +84,30 @@ One row per country or territory (250). From `capital_em_portugues` on, the sour
   Example: 2026
 - **`id_wikidata`**: Wikidata ID of the country\
   Example: Q155
+- **`regiao_onu`**: UN region (Africa, Americas, Asia, Europe, Oceania), in English\
+  Example: Americas
+- **`sub_regiao_onu`**: UN subregion, in English\
+  Example: South America
+- **`codigo_regiao_onu`**: UN M49 code of the region; import it as text to keep the zeros\
+  Example: 019
+- **`codigo_sub_regiao_onu`**: UN M49 code of the subregion\
+  Example: 005
+- **`locale_provavel`**: The most likely language and region code, for software\
+  Example: pt-BR
+- **`primeiro_dia_da_semana`**: Day calendars usually start the week on\
+  Example: domingo
+- **`fim_de_semana`**: Weekend days\
+  Example: sábado, domingo
+- **`relogio`**: Usual clock, 12 or 24 hours\
+  Example: 24 horas
+- **`sistema_de_medidas`**: métrico, americano or britânico\
+  Example: métrico
+- **`unidade_de_temperatura`**: Celsius or Fahrenheit\
+  Example: Celsius
+- **`tamanho_do_papel`**: A4 or Carta (US Letter)\
+  Example: A4
+- **`casas_decimais_da_moeda`**: Decimal places of each currency\
+  Example: BRL 2
 
 Wikidata columns are empty where Wikidata has no value or conflicting ones (`capital_em_portugues` is empty for 14, Hong Kong and Norway among them). Population years differ: compare with care.
 
