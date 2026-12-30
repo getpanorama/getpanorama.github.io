@@ -105,14 +105,13 @@ for (const row of rows) {
   const body = [
     `> Dataset \`${manifest.id}\` ${manifest.datasetVersion}, in package version ${version}.`,
     "",
-    "| Property | Value |", "|---|---|",
-    `| Import | \`${row.subpath}\` |`,
-    ...(browserImports[manifest.id] ? [`| In the browser | ${browserImports[manifest.id]} |`] : []),
-    `| Version | ${manifest.datasetVersion} |`,
-    `| Imported | ${manifest.importedAt.slice(0, 10)} |`,
-    ...(period ? [`| Reference period | ${period} |`] : []),
-    ...counts.map(([key, value]) => `| ${key} | ${value.toLocaleString("en-US")} |`),
-    `| Content hash | \`${manifest.contentSha256.slice(0, 16)}…\` |`,
+    `- **Import:** \`${row.subpath}\``,
+    ...(browserImports[manifest.id] ? [`- **In the browser:** ${browserImports[manifest.id]}`] : []),
+    `- **Version:** ${manifest.datasetVersion}`,
+    `- **Imported:** ${manifest.importedAt.slice(0, 10)}`,
+    ...(period ? [`- **Reference period:** ${period}`] : []),
+    ...counts.map(([key, value]) => `- **${key}:** ${value.toLocaleString("en-US")}`),
+    `- **Content hash:** \`${manifest.contentSha256.slice(0, 16)}…\``,
     "",
     "## Sources and attribution",
     "",
@@ -140,11 +139,10 @@ for (const row of rows) {
 await write("docs/datasets/index", { title: "Datasets", description: "Every dataset in the package, with its source and license.", editUrl: false }, [
   `Version ${version} ships ${datasets.length} datasets. Each page lists the source, license, attribution, fields and limitations, taken from the dataset's manifest and schema.`,
   "",
-  "| Dataset | What it is | Import |", "|---|---|---|",
-  ...datasets.map((dataset) => `| [\`${dataset.id}\`](/docs/datasets/${dataset.id}/) | ${dataset.name} | \`${dataset.subpath}\` |`),
+  ...datasets.map((dataset) => `- **[\`${dataset.id}\`](/docs/datasets/${dataset.id}/)**: ${dataset.name}\\\n  Import: \`${dataset.subpath}\``),
 ].join("\n"));
 
-// This week: the trends rows as tables. Data, not charts.
+// This week: the trends rows as lists, narrow enough for a phone. Data, not charts.
 const trendsPath = "datasets/trends/weekly-trends";
 if (existsSync(join(source, trendsPath, "manifest.json"))) {
   const trendsManifest = await readJson(`${trendsPath}/manifest.json`);
@@ -159,7 +157,7 @@ if (existsSync(join(source, trendsPath, "manifest.json"))) {
   const languageName = new Intl.DisplayNames(["en"], { type: "language" });
   const regionName = new Intl.DisplayNames(["en"], { type: "region" });
   const country = (code) => `${cell(regionName.of(code) ?? code)} (${cell(code)})`;
-  // A ratio over a tiny usual week ("6,464× the usual" over 8 views) is true and misleading: tables need a real base.
+  // A ratio over a tiny usual week ("6,464× the usual" over 8 views) is true and misleading: the lists need a real base.
   const usual = (weekly) => weekly.slice(0, -1).reduce((a, b) => a + b, 0) / (weekly.length - 1);
   const minimumUsualViews = 1000;
   const stale = (Date.now() - Date.parse(`${trendsManifest.referencePeriod.to}T23:59:59Z`)) / 86_400_000 > 9;
@@ -168,11 +166,9 @@ if (existsSync(join(source, trendsPath, "manifest.json"))) {
     const ordered = hasBaseline ? [...rows].filter((row) => row.baselineRatio !== null && usual(row.weeklyViews) >= minimumUsualViews).sort((a, b) => b.baselineRatio - a.baselineRatio).slice(0, 10) : rows.slice(0, 10);
     return [
       `### ${languageName.of(language)} Wikipedia`, "",
-      hasBaseline ? "| Article | Views this week | Usual week | Times the usual |" : "| # | Article | Views |",
-      hasBaseline ? "|---|---:|---:|---:|" : "|---:|---|---:|",
-      ...ordered.map((row) => hasBaseline
-        ? `| ${link(row)} | ${row.weeklyViews.at(-1).toLocaleString("en-US")} | ${Math.round(usual(row.weeklyViews)).toLocaleString("en-US")} | ${ratio(row.baselineRatio)} |`
-        : `| ${row.rank} | ${link(row)} | ${row.views.toLocaleString("en-US")} |`),
+      ...ordered.map((row, index) => hasBaseline
+        ? `${index + 1}. ${link(row)} — ${ratio(row.baselineRatio)} times the usual\\\n   ${row.weeklyViews.at(-1).toLocaleString("en-US")} views this week, ${Math.round(usual(row.weeklyViews)).toLocaleString("en-US")} in a usual week`
+        : `${row.rank}. ${link(row)} — ${row.views.toLocaleString("en-US")} views`),
       "",
     ].join("\n");
   };
@@ -181,20 +177,20 @@ if (existsSync(join(source, trendsPath, "manifest.json"))) {
   const covered = (hasBaseline ? [...news].filter((row) => row.articles >= 5000 && row.baselineRatio !== null).sort((a, b) => b.baselineRatio - a.baselineRatio) : news).slice(0, 10);
   await write("this-week", { title: "Latest week", description: "What the world read and what the news covered, as data.", editUrl: false, tableOfContents: false }, [
     ...(stale ? [`:::caution`, `These are the latest data in version ${version}: the week of ${trendsManifest.referencePeriod.to} is more than nine days old, and no newer release has come out yet.`, `:::`, ""] : []),
-    `The latest complete week in the data: ${trendsManifest.referencePeriod.from} to ${trendsManifest.referencePeriod.to} (Monday to Sunday, UTC), so it may have ended days ago; each weekly release brings the next one. From \`@getpanorama/data/trends\` ${version}. ${hasBaseline ? `The language tables are sorted by how far each article is from its usual level: the reference week divided by the average of the four weeks before, for articles with at least ${minimumUsualViews.toLocaleString("en-US")} views in a usual week.` : "The most read articles of the week."}`,
+    `The latest complete week in the data: ${trendsManifest.referencePeriod.from} to ${trendsManifest.referencePeriod.to} (Monday to Sunday, UTC), so it may have ended days ago; each weekly release brings the next one. From \`@getpanorama/data/trends\` ${version}. ${hasBaseline ? `The language lists are sorted by how far each article is from its usual level: the reference week divided by the average of the four weeks before, for articles with at least ${minimumUsualViews.toLocaleString("en-US")} views in a usual week.` : "The most read articles of the week."}`,
     "",
     "The lists show what people read, including adult, violent and crime topics, and traffic Wikimedia did not recognize as automated, as the sources report them. Check a surprising row before you publish it.",
     "",
-    ...(brazil.length ? ["## Most read in Brazil", "", "By views, all languages, from Wikimedia's list for readers in Brazil. Views are rounded by Wikimedia. The Portuguese Wikipedia table below is a different list: it counts readers in Portugal, Brazil and everywhere else.", "", "| # | Article | Views |", "|---:|---|---:|", ...brazil.map((row) => `| ${row.rank} | ${link(row)} | ${row.views.toLocaleString("en-US")} |`), ""] : []),
+    ...(brazil.length ? ["## Most read in Brazil", "", "By views, all languages, from Wikimedia's list for readers in Brazil. Views are rounded by Wikimedia. The Portuguese Wikipedia list below is a different one: it counts readers in Portugal, Brazil and everywhere else.", "", ...brazil.map((row) => `${row.rank}. ${link(row)} — ${row.views.toLocaleString("en-US")} views`), ""] : []),
     "",
     "## Wikipedia", "",
     ...languages.map(section),
     "## News attention", "",
     "Countries with at least 5,000 articles this week, sorted by times their usual coverage. GDELT codes news automatically and leans toward English-language sources; it measures how much was written, not how much it matters.",
     "",
-    hasBaseline ? "| Country | Articles this week | Times the usual | Average tone |" : "| Country | Articles | Average tone |",
-    hasBaseline ? "|---|---:|---:|---:|" : "|---|---:|---:|",
-    ...covered.map((row) => hasBaseline ? `| ${country(row.countryCode)} | ${row.articles.toLocaleString("en-US")} | ${ratio(row.baselineRatio)} | ${row.averageTone} |` : `| ${country(row.countryCode)} | ${row.articles.toLocaleString("en-US")} | ${row.averageTone} |`),
+    ...covered.map((row) => hasBaseline
+      ? `- **${country(row.countryCode)}**: ${ratio(row.baselineRatio)} times the usual\\\n  ${row.articles.toLocaleString("en-US")} articles this week, average tone ${row.averageTone}`
+      : `- **${country(row.countryCode)}**: ${row.articles.toLocaleString("en-US")} articles, average tone ${row.averageTone}`),
     "",
     "Average tone is GDELT's score for how positive or negative the coverage reads: 0 is neutral, below 0 negative; most values fall between -10 and +10.",
     "",
@@ -218,15 +214,17 @@ if (existsSync(join(source, trendsPath, "observations.json"))) {
 await writeFile(join(root, "src/highlights.json"), `${JSON.stringify(highlights, null, 2)}\n`);
 await cp(join(source, "llms.txt"), join(root, "public/llms.txt"));
 await writeFile(join(root, "src/release.json"), `${JSON.stringify({ version, tag }, null, 2)}\n`);
-// The column dictionary is written by hand: it must list every column of every spreadsheet of this release, in file
-// order (credit and import date columns left out), so a new or renamed column stops the build instead of going unexplained.
+// The column dictionary is written by hand, one list item per column: it must list every column of every spreadsheet
+// of this release, in file order (credit and import date columns left out), so a new or renamed column stops the
+// build instead of going unexplained.
 const dictionary = await readFile(join(root, "src/content/docs/docs/start/columns.md"), "utf8");
 const metaColumns = new Set(["fonte", "fonte_dados", "snapshot_importado_em"]);
 const documented = new Set();
 for (const section of dictionary.split(/^### /m).slice(1)) {
   const [heading, ...lines] = section.split("\n");
   const files = [...heading.matchAll(/([\w-]+\.csv)/g)].map((match) => match[1]);
-  const cells = lines.filter((line) => line.startsWith("| `")).map((line) => line.split("|")[1]);
+  // Each column is a list item that starts with its name in bold: "- **`nome`**: …" (or "- **`a` to `b`**: …" for a run).
+  const cells = lines.map((line) => line.match(/^- \*\*(`.+?)\*\*/)?.[1]).filter(Boolean);
   for (const file of files) {
     documented.add(file);
     const header = (await read(`downloads/${file}`)).replace(/^\ufeff/, "").split(/\r?\n/, 1)[0].split(";").map((name) => name.replaceAll('"', ""));
