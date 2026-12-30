@@ -51,3 +51,27 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # The data releases run on the maintainer's computer every two weeks. If none has reached npm in 24 days (the longest
+  # normal gap is about 20), open one issue so a stopped timer or a failing run does not go unnoticed; close it once a
+  # release is out again.
+  freshness:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: "No Panorama release on npm for 24 days"
+    steps:
+      - run: |
+          published=$(curl -fsS https://registry.npmjs.org/@getpanorama%2fdata | jq -r '.time[."dist-tags".latest]')
+          age=$(( ($(date +%s) - $(date -d "$published" +%s)) / 86400 ))
+          echo "latest release published $published, $age days ago"
+          open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          if [ "$age" -gt 24 ] && [ -z "$open" ]; then
+            gh issue create --title "$TITLE" --body "The latest release of @getpanorama/data was published on $published, $age days ago. The biweekly data release may have stopped: check the panorama-weekly timer and its log on the maintainer's computer. This issue closes itself after the next release."
+          elif [ "$age" -le 24 ] && [ -n "$open" ]; then
+            gh issue close "$open" --comment "A release reached npm on $published."
+          fi
