@@ -5,7 +5,7 @@ template: splash
 editUrl: false
 hero:
   title: The world fits.
-  tagline: Reference data you can cite. Countries, cities, time zones, exchange rates and weekly trends, in one npm package. Offline, typed, and every dataset with its source, date and license.
+  tagline: Countries, states, cities and exchange rates for JavaScript. Offline, typed and sourced.
   actions:
     - text: Get started
       link: /docs/start/
@@ -20,7 +20,6 @@ hero:
 
 import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 import ThisWeek from "../../components/ThisWeek.astro";
-import Inside from "../../components/Inside.astro";
 
 ```sh
 npm install @getpanorama/data
@@ -34,7 +33,15 @@ getCountry("JP"); // name, capital, currencies, languages, time zones, flag
 
 ## What's inside
 
-<Inside />
+| Data | Import from |
+|---|---|
+| 250 countries and territories | `global/countries` |
+| Names in 104 languages | `global/names` |
+| Capitals, population, neighbors | `global/facts` |
+| 172,388 places, 3,803 states | `global/cities/load` |
+| PTAX rates, 10 currencies | `economics/ptax` |
+| Brazilian area codes and biomes | `brazil/area-codes`, `brazil/biomes` |
+| 1,338 European regions | `europe` |
 
 <ThisWeek />
 
