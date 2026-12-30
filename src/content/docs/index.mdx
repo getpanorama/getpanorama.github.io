@@ -18,7 +18,6 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 import ThisWeek from "../../components/ThisWeek.astro";
 
 ```sh
@@ -43,22 +42,13 @@ getCountry("JP"); // name, capital, currencies, languages, time zones, flag
 | Brazilian area codes and biomes | `brazil/area-codes`, `brazil/biomes` |
 | 1,338 European regions | `europe` |
 
+Works offline, no API key. Every dataset says where it came from. Free and open source.
+
 <ThisWeek />
 
 ## Pick your path
 
-<CardGrid>
-  <LinkCard title="Spreadsheets, no programming" description="Download CSV files for Excel and Google Sheets: countries in Portuguese, area codes, exchange rates, the week's trends." href="/docs/start/sheets/" />
-  <LinkCard title="JavaScript and TypeScript" description="Country lists for forms, names in 104 languages, cities on demand, exchange rates." href="/docs/start/js/" />
-  <LinkCard title="AI assistants" description="An MCP server for Claude, Cursor and others: real data with its attribution, no API key." href="/docs/start/ai/" />
-  <LinkCard title="Python and other languages" description="Plain JSON and CSV files, with JSON Schemas for every dataset." href="/docs/start/python/" />
-</CardGrid>
-
-## Why Panorama
-
-<CardGrid>
-  <Card title="Sourced">Every dataset ships with its source, import date, license and the attribution to keep. Nothing is scraped.</Card>
-  <Card title="Offline">No API, no key, no network at query time. The data lives in the package, versioned and hashed.</Card>
-  <Card title="Light">Import only what you use: countries without cities, one country's cities when you ask. Zero dependencies.</Card>
-  <Card title="Free and open">Apache-2.0 code, open data, published with provenance from GitHub Actions.</Card>
-</CardGrid>
+- [Spreadsheets](/docs/start/sheets/): CSV files for Excel and Google Sheets, no code.
+- [JavaScript and TypeScript](/docs/start/js/)
+- [AI assistants](/docs/start/ai/): Claude, Cursor and others.
+- [Python and other languages](/docs/start/python/)
