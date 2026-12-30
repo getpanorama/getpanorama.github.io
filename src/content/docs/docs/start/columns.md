@@ -269,13 +269,13 @@ The most read Wikipedia articles of the week, per language edition and per count
 
 - **`id_registro`**: Row ID: list, language or country, position\
   Example: language:pt:7
-- **`lista`**: `por idioma` (one language edition, any country) or `por pais` (readers in one country, any edition)\
+- **`lista`**: `por idioma` (one language edition, any country) or `por país` (readers in one country, any edition)\
   Example: por idioma
 - **`idioma_da_wikipedia`**: Language edition\
   Example: pt
-- **`codigo_pais_iso2`**: Country of the readers, in `por pais` lists\
+- **`codigo_pais_iso2`**: Country of the readers, in `por país` lists\
   Example: DZ
-- **`pais`**: Country name, in `por pais` lists\
+- **`pais`**: Country name, in `por país` lists\
   Example: Argélia
 - **`id_pais_panorama`**: Panorama's ID for that country\
   Example: panorama:global:country:…
@@ -285,15 +285,15 @@ The most read Wikipedia articles of the week, per language edition and per count
   Example: Brasil
 - **`link`**: Link to the article\
   Example: https://pt.wikipedia.org/wiki/Brasil
-- **`visualizacoes_no_ranking`**: Views in the week as the ranking gives them; rounded in `por pais` lists\
+- **`visualizacoes_no_ranking`**: Views in the week as the ranking gives them; rounded in `por país` lists\
   Example: 20876
-- **`visualizacoes_exatas_4_semanas_antes` to `visualizacoes_exatas_1_semana_antes`**: Exact views in each of the four weeks before; empty in `por pais` lists\
+- **`visualizacoes_exatas_4_semanas_antes` to `visualizacoes_exatas_1_semana_antes`**: Exact views in each of the four weeks before; empty in `por país` lists\
   Example: 24028
-- **`visualizacoes_exatas_na_semana`**: Exact views in the week; empty in `por pais` lists\
+- **`visualizacoes_exatas_na_semana`**: Exact views in the week; empty in `por país` lists\
   Example: 20876
-- **`vezes_o_normal`**: The week divided by the average of the four before: `3` is three times the usual; empty in `por pais` lists\
+- **`vezes_o_normal`**: The week divided by the average of the four before: `3` is three times the usual; empty in `por país` lists and where `base_pequena` is `sim`\
   Example: 0,89
-- **`base_pequena`**: `sim` when the usual week was too small (under 1,000 views) for `vezes_o_normal` to mean much, or one of the weeks before had none; empty in `por pais` lists\
+- **`base_pequena`**: `sim` when the usual week was too small (under 1,000 views) for `vezes_o_normal` to mean much, or one of the weeks before had none; empty in `por país` lists\
   Example: não
 - **`semana_inicio`**: First day of the week (Monday, UTC)\
   Example: 2026-12-14
