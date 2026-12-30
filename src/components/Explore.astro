@@ -359,20 +359,30 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     result.replaceChildren(intro, choices);
   }
 
+  // Questions typed in Portuguese or English: "capital da China", "população do Brasil", "cotação do dólar", "moeda
+  // do Japão" keep only the place (or the currency word); the card shows those facts anyway.
+  const leading = /^(?:(?:qual|quais) (?:e|sao) (?:a|o|as|os) )?(?:capital|capitais|populacao|habitantes|moeda|idioma|idiomas|lingua|fuso|fusos|fuso horario|bandeira|area|ddd|bioma|biomas|estados|cotacao|cambio|valor|preco|population|capital city|currency|language|languages|flag|time zone|states|price|rate)(?: (?:da|do|de|das|dos|of|in|the|of the))? /;
+  const question = (text: string) => {
+    const bare = fold(text).replace(/[?!.]+$/, "").trim();
+    const stripped = bare.replace(leading, "").trim();
+    return stripped && stripped !== bare ? stripped : text;
+  };
+
   let typed = 0;
   async function onInput(push: boolean) {
-    const query = input.value;
+    const typedQuery = input.value;
+    const query = question(typedQuery);
     const current = ++typed;
     hint.hidden = query.trim() !== "";
     if (rateWords.has(fold(query))) {
       others.hidden = true;
-      if (push) history.replaceState({ q: query }, "", `?q=${encodeURIComponent(query)}`);
+      if (push) history.replaceState({ q: typedQuery }, "", `?q=${encodeURIComponent(typedQuery)}`);
       showRates();
       return;
     }
     const ranked = await search(query);
     if (current !== typed) return;
-    if (push) history.replaceState({ q: query }, "", query ? `?q=${encodeURIComponent(query)}` : location.pathname);
+    if (push) history.replaceState({ q: typedQuery }, "", typedQuery ? `?q=${encodeURIComponent(typedQuery)}` : location.pathname);
     const seen = new Set<string>();
     const hits = ranked.filter((item) => !seen.has(item.hit.code) && seen.add(item.hit.code));
     if (!hits.length) {
