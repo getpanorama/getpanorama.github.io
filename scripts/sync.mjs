@@ -226,6 +226,19 @@ if (existsSync(join(source, trendsPath, "observations.json"))) {
 await writeFile(join(root, "src/highlights.json"), `${JSON.stringify(highlights, null, 2)}\n`);
 await cp(join(source, "llms.txt"), join(root, "public/llms.txt"));
 await writeFile(join(root, "src/release.json"), `${JSON.stringify({ version, tag }, null, 2)}\n`);
+// Home page figures, read from the release's schema catalog so they never go stale.
+const countsOf = (name) => catalog.resources.find((resource) => resource.name === name)?.counts ?? {};
+const stats = [
+  [countsOf("global-countries").countriesOrAreas, "countries and territories"],
+  [countsOf("global-countries").nameLocales, "languages for names"],
+  [countsOf("global-cities").places, "places"],
+  [countsOf("global-cities").administrativeDivisions, "states and provinces"],
+  [countsOf("bcb-ptax").currencies, "currencies, PTAX rates"],
+  [countsOf("br-area-codes").areaCodes, "Brazilian area codes"],
+  [countsOf("br-biomes").biomes, "Brazilian biomes"],
+  [countsOf("eurostat-nuts3-population").regions, "European regions"],
+].filter(([value]) => typeof value === "number").map(([value, label]) => ({ value: value.toLocaleString("en-US"), label }));
+await writeFile(join(root, "src/stats.json"), `${JSON.stringify(stats, null, 2)}\n`);
 // The column dictionary is written by hand, one list item per column: it must list every column of every spreadsheet
 // of this release, in file order (credit and import date columns left out), so a new or renamed column stops the
 // build instead of going unexplained.

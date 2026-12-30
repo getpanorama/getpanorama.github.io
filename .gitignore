@@ -33,3 +33,4 @@ src/content/docs/this-week.md
 src/highlights.json
 src/release.json
 public/llms.txt
+src/stats.json
