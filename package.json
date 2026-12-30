@@ -12,7 +12,7 @@
   "dependencies": {
     "@astrojs/starlight": "^0.43.4",
     "@getpanorama/data": "^1.13.0",
-    "astro": "^7.5.3"
+    "astro": "^7.5.5"
   },
   "private": true,
   "description": "Documentation site for @getpanorama/data, generated from its latest release.",
