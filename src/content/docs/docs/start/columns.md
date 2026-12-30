@@ -10,7 +10,7 @@ Most files end with `fonte` or `fonte_dados` (who to credit) and `snapshot_impor
 
 ### paises-e-territorios.csv
 
-One row per country or territory (250).
+One row per country or territory (250). The columns from `capital_em_portugues` on come from Wikidata.
 
 | Column | What it is | Example |
 |---|---|---|
@@ -22,35 +22,79 @@ One row per country or territory (250).
 | `capital` | Capital, in English and without accents, as GeoNames spells it | Brasilia |
 | `continente` | Continent | América do Sul |
 | `moedas` | Currencies, in Portuguese | Real brasileiro |
-| `idiomas` | Languages spoken, in Portuguese; GeoNames lists languages spoken by part of the population, not only official ones | português, espanhol, inglês, francês |
+| `idiomas` | Languages spoken, in Portuguese; GeoNames lists languages spoken by part of the population, not only official ones (see `idiomas_oficiais`) | português, espanhol, inglês, francês |
 | `ddi_sem_mais` | International dialing codes, without the plus sign; a country can have several | 55 (Jamaica: 1 876, 1 658) |
 | `dominio_internet` | Internet domain | .br |
 | `area_km2` | Area in square kilometers | 8511965 |
-| `fusos_horarios` | Time zones (IANA names) | America/Sao_Paulo, … |
+| `fusos_horarios` | Time zones (IANA names) | America/Noronha, America/Belem, … |
+| `quantidade_de_fusos_horarios` | How many time zones `fusos_horarios` lists | 16 |
+| `vizinhos` | Countries it shares a land border with, in Portuguese | Argentina, Bolívia, Colômbia, … |
+| `codigos_dos_vizinhos` | Two-letter ISO codes of the neighbors, same order | AR, BO, CO, … |
+| `quantidade_de_vizinhos` | How many land neighbors | 10 |
 | `codigos_de_moeda` | ISO currency codes | BRL |
 | `codigos_de_idioma` | Language codes, same order as `idiomas` | pt-BR, es, en, fr |
 | `codigo_iso_numerico` | Three-digit ISO number, with its leading zeros | 076 |
 | `formato_codigo_postal` | Postal code format: `#` is a digit, `@` a letter | #####-### |
 | `padrao_codigo_postal` | The same format as a regular expression, for programs | ^(?:\d{5}-\d{3})$ |
 | `caminho_imagem_bandeira` | Path of the flag image inside the npm package | flags/br.svg |
+| `id_geonames` | GeoNames ID of the country | 3469034 |
 | `id` | Panorama's permanent ID for the country | panorama:global:country:cef00b15-… |
+| `capital_em_portugues` | Capital in Portuguese, with accents; several where a country has more than one | Brasília |
+| `gentilico` | What its people are called, in Portuguese | brasileiro |
+| `idiomas_oficiais` | Official languages, in Portuguese | português |
+| `codigos_idiomas_oficiais` | ISO codes of the official languages, same order | pt |
+| `mao_de_direcao` | Side of the road traffic drives on: `direita` or `esquerda` | direita |
+| `sem_saida_para_o_mar` | `sim` when the country has no coast (landlocked) | não |
+| `ponto_mais_alto` | Highest point | Pico da Neblina |
+| `altitude_do_ponto_mais_alto_m` | Its elevation, in meters | 2994 |
+| `populacao_wikidata` | Latest population Wikidata gives; not a census, and not the UN or World Bank figure | 214211951 |
+| `ano_da_populacao_wikidata` | Year of that population; it varies from country to country | 2026 |
+| `id_wikidata` | Wikidata ID of the country | Q155 |
+
+Neighbors and time zones come from GeoNames; the Wikidata columns are empty where Wikidata has no value or conflicting ones (`capital_em_portugues` is empty for 14 territories, Hong Kong and Norway among them). Population years differ, so compare countries with care.
 
 ### estados-e-provincias.csv
 
-One row per state, province or region, the first level below the country (3,803).
+One row per state, province or region, the first level below the country (3,803). The columns from `gentilico` to `id_wikidata` come from Wikidata and the Natural Earth map.
 
 | Column | What it is | Example |
 |---|---|---|
-| `codigo_geonames` | GeoNames code: country, dot, `codigo_regional_1` | BR.01 |
+| `codigo_geonames` | GeoNames code: country, dot, `codigo_regional_1` | BR.14 |
 | `codigo_pais` | Two-letter ISO code of the country | BR |
 | `id_pais_panorama` | Panorama's ID for the country | panorama:global:country:cef00b15-… |
-| `codigo_regional_1` | GeoNames' number for the state; not the IBGE number (use `codigo_uf`) | 01 |
-| `codigo_iso_3166_2` | ISO code of the state, from Wikidata; empty where there is none | BR-AC |
-| `nome` | Name | Acre |
-| `nome_sem_acentos` | Name without accents | Acre |
-| `id_geonames` | GeoNames ID of the state | 3665474 |
-| `sigla_uf` | Brazil only: state abbreviation | AC |
-| `codigo_uf` | Brazil only: state number IBGE uses, for joining with IBGE tables | 12 |
+| `codigo_regional_1` | GeoNames' number for the state; not the IBGE number (use `codigo_uf`) | 14 |
+| `codigo_iso_3166_2` | ISO code of the state, from Wikidata; empty where there is none | BR-MT |
+| `nome` | Name, as GeoNames records it | Mato Grosso |
+| `nome_sem_acentos` | Name without accents | Mato Grosso |
+| `id_geonames` | GeoNames ID of the state | 3457419 |
+| `sigla_uf` | Brazil only: state abbreviation | MT |
+| `codigo_uf` | Brazil only: state number IBGE uses, for joining with IBGE tables | 51 |
+| `regiao` | Brazil only: region (Norte, Nordeste, Sudeste, Sul, Centro-Oeste), the first digit of `codigo_uf` | Centro-Oeste |
+| `nome_em_portugues` | Name in Portuguese, from Wikidata | Mato Grosso |
+| `capital` | Capital: Wikidata's, or else the seat GeoNames marks; empty where the sources give none or disagree | Cuiabá |
+| `fonte_da_capital` | Where `capital` comes from: `Wikidata` or `GeoNames` | Wikidata |
+| `tem_a_capital_do_pais` | `sim` when the country's capital lies in it | não |
+| `fusos_horarios` | Time zones of its places (IANA names), most used first | America/Cuiaba, America/Sao_Paulo |
+| `quantidade_de_fusos_horarios` | How many time zones `fusos_horarios` lists | 2 |
+| `ddds` | Brazil only: area codes (DDD), from Anatel | 65, 66 |
+| `quantidade_de_ddds` | Brazil only: how many area codes | 2 |
+| `municipios_com_ddd_segundo_a_anatel` | Brazil only: municipalities in Anatel's area code file | 139 |
+| `gentilico` | What its people are called, in Portuguese | mato-grossense |
+| `estados_vizinhos` | Bordering states of the same country | Amazonas, Mato Grosso do Sul, Pará, … |
+| `quantidade_de_estados_vizinhos` | How many bordering states | 6 |
+| `codigos_dos_estados_vizinhos` | Their GeoNames codes, same order | BR.04, BR.11, BR.16, … |
+| `fonte_dos_vizinhos` | Where the neighbors come from: `Wikidata` where its border list is complete for the country, otherwise `Natural Earth` (the map) | Wikidata |
+| `vizinhos_em_outros_paises` | Bordering states or provinces of other countries, with the country, from the map | Santa Cruz (Bolívia) |
+| `quantidade_de_vizinhos_em_outros_paises` | How many of those | 1 |
+| `litoraneo` | `sim` when it has a coast (at least 1 km on the map) | não |
+| `area_km2` | Area in square kilometers, from Wikidata | 903208,03 |
+| `populacao_wikidata` | Latest population Wikidata gives; not a census | 3950330 |
+| `ano_da_populacao_wikidata` | Year of that population; it varies from state to state | 2026 |
+| `id_wikidata` | Wikidata ID of the state | Q42824 |
+| `biomas` | Brazil only: biomes any part of the state lies in, in alphabetical order (not by area) | Amazônia, Cerrado, Pantanal |
+| `quantidade_de_biomas` | Brazil only: how many biomes | 3 |
+
+Sources: GeoNames (names, codes, seats, time zones), Wikidata (ISO codes, capitals, demonyms, areas, populations, neighbors), the Natural Earth map (neighbors where Wikidata's list is incomplete, cross-border neighbors, coast), Anatel (area codes). Panorama compiled the biomes by hand from the official 2019 biome map. Limits: `capital` is empty for 171 rows, where the sources disagree or give none; population years vary, so the figures are not one series; and a place GeoNames files in the wrong zone adds that zone to `fusos_horarios` (Mato Grosso's `America/Sao_Paulo` comes from 2 of its 158 places).
 
 ### lugares-povoados-do-mundo.csv
 
