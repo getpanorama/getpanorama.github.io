@@ -83,10 +83,22 @@ for (const [path, page] of Object.entries(pages)) {
 // Dataset pages: manifest (source, period, limits) + schema catalog (fields) + the package catalog (subpath, CSVs).
 const catalog = await readJson("schemas/catalog.json");
 const publicCatalog = await read("src/public-catalog.ts");
+// Each dataset row of src/public-catalog.ts: ["<id>", "<subpath>", [<spreadsheets>]] (since 1.11.0; the catalog reads
+// schemas/catalog.json), or [<manifest variable> as Manifest, "<subpath>", [...]] before it.
 const manifestVariables = new Map([...publicCatalog.matchAll(/import (\w+) from "\.\.\/(datasets\/[^"]+\/manifest\.json)"/g)].map(([, name, path]) => [name, path]));
-const rows = [...publicCatalog.matchAll(/\[(\w+) as Manifest, "([^"]+)", \[([^\]]*)\]\]/g)].map(([, variable, subpath, files]) => ({
-  manifestPath: manifestVariables.get(variable), subpath, downloads: [...files.matchAll(/"([^"]+)"/g)].map(([, file]) => file),
-}));
+const manifestById = new Map();
+for (const domain of await readdir(join(source, "datasets"), { withFileTypes: true })) {
+  if (!domain.isDirectory()) continue;
+  for (const dataset of await readdir(join(source, "datasets", domain.name), { withFileTypes: true })) {
+    const path = `datasets/${domain.name}/${dataset.name}/manifest.json`;
+    if (dataset.isDirectory() && existsSync(join(source, path))) manifestById.set(dataset.name, path);
+  }
+}
+const files = (list) => [...list.matchAll(/"([^"]+)"/g)].map(([, file]) => file);
+const rows = [
+  ...[...publicCatalog.matchAll(/\[(\w+) as Manifest, "([^"]+)", \[([^\]]*)\]\]/g)].map(([, variable, subpath, list]) => ({ manifestPath: manifestVariables.get(variable), subpath, downloads: files(list) })),
+  ...[...publicCatalog.matchAll(/\["([a-z0-9-]+)", "(@getpanorama\/data[^"]*)", \[([^\]]*)\]\]/g)].map(([, id, subpath, list]) => ({ manifestPath: manifestById.get(id), subpath, downloads: files(list) })),
+];
 if (!rows.length || rows.some((row) => !row.manifestPath)) throw new Error("Could not read the dataset rows of src/public-catalog.ts; update scripts/sync.mjs.");
 if (rows.length !== catalog.resources.length) throw new Error(`Read ${rows.length} dataset rows but the schema catalog has ${catalog.resources.length}; update scripts/sync.mjs.`);
 // The catalog names one subpath per dataset; for places, the browser should load one country at a time.
