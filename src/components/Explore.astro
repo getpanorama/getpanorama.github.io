@@ -1,0 +1,331 @@
+---
+// A search box for people who will never read the API: type a country or a state, read its facts. Everything runs in
+// the browser from the package itself; each dataset is imported only when a search needs it.
+import pkg from "@getpanorama/data/package.json";
+import { countriesManifest as manifest } from "@getpanorama/data/global/countries";
+import release from "../release.json";
+
+if (pkg.version !== release.version) {
+  console.warn(`[explore] the site documents ${release.version} but depends on @getpanorama/data ${pkg.version}: pin the same version.`);
+}
+const month = new Date(manifest.importedAt).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const examples = ["Brasil", "Japão", "Bahia", "São Paulo", "Portugal", "Texas"];
+---
+<div class="explore">
+  <input id="explore-q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"
+    placeholder="Brasil, Japan, Bahia, SP…" aria-label="Country or state" aria-describedby="explore-hint" />
+  <p id="explore-hint" class="hint">Names in English or Portuguese. Try {examples.map((name, index) => <>{index > 0 && ", "}<a href={`?q=${encodeURIComponent(name)}`} data-q={name}>{name}</a></>)}.</p>
+  <p id="explore-others" class="others" hidden></p>
+  <div id="explore-result" aria-live="polite"></div>
+  <p class="footer">Panorama {pkg.version}, data as of {month}. <a href="/docs/start/sheets/">Download the spreadsheets</a>.</p>
+</div>
+
+<script>
+  type Row = [label: string, value: string | Node | null | undefined, source?: string];
+  type Hit = { kind: "country"; code: string; name: string; flag: string } | { kind: "division"; code: string; name: string; country: string; flag: string };
+
+  const input = document.getElementById("explore-q") as HTMLInputElement;
+  const hint = document.getElementById("explore-hint")!;
+  const others = document.getElementById("explore-others")!;
+  const result = document.getElementById("explore-result")!;
+
+  // The modules load on the first keystroke (or a link with ?q=), not with the page.
+  const countriesModule = () => import("@getpanorama/data/global/countries");
+  const namesModule = () => import("@getpanorama/data/global/names");
+  const factsModule = () => import("@getpanorama/data/global/facts");
+  const divisionsModule = () => import("@getpanorama/data/global/divisions/load");
+  const areaCodesModule = () => import("@getpanorama/data/brazil/area-codes");
+  const biomesModule = () => import("@getpanorama/data/brazil/biomes");
+  // Every state and province in the world (about 100 KB gzipped): only when no country or Brazilian state is an exact match.
+  let worldDivisions: Promise<typeof import("@getpanorama/data/global/divisions")> | undefined;
+
+  // Brazil's five official regions, and each state's IANA time zones (most follow Brasília; Pernambuco includes Fernando de
+  // Noronha, Amazonas its western strip). Fixed lists: loading the towns file only for this row cost 190 KB per state.
+  const regions: Record<string, string> = {};
+  for (const [region, states] of Object.entries({ "North (Norte)": "AC AP AM PA RO RR TO", "Northeast (Nordeste)": "AL BA CE MA PB PE PI RN SE", "Central-West (Centro-Oeste)": "DF GO MT MS", "Southeast (Sudeste)": "ES MG RJ SP", "South (Sul)": "PR RS SC" })) {
+    for (const state of states.split(" ")) regions[`BR-${state}`] = region;
+  }
+  const brazilZones: Record<string, string[]> = { "BR-AC": ["America/Rio_Branco"], "BR-AM": ["America/Manaus", "America/Eirunepe"], "BR-RO": ["America/Porto_Velho"], "BR-RR": ["America/Boa_Vista"], "BR-MT": ["America/Cuiaba"], "BR-MS": ["America/Campo_Grande"], "BR-PE": ["America/Noronha", "America/Recife"] };
+
+  const fold = (text: string) => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’\-]/g, " ").replace(/\s+/g, " ").trim();
+  const number = (value: number) => value.toLocaleString("en-US");
+  const list = (items: readonly string[]) => items.filter(Boolean).join(", ");
+  const flagOf = (iso2: string) => String.fromCodePoint(...[...iso2.toUpperCase()].map((letter) => 0x1f1a5 + letter.charCodeAt(0)));
+
+  function offsets(zones: readonly string[]) {
+    const minutes = new Map<number, string>();
+    for (const zone of zones) {
+      try {
+        const name = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "shortOffset" }).formatToParts(new Date()).find((part) => part.type === "timeZoneName")?.value ?? "";
+        const match = /GMT([+-])(\d+)(?::(\d+))?/.exec(name);
+        const value = match ? (match[1] === "-" ? -1 : 1) * (Number(match[2]) * 60 + Number(match[3] ?? 0)) : 0;
+        minutes.set(value, match ? `UTC${match[1] === "-" ? "−" : "+"}${match[2]}${match[3] ? `:${match[3]}` : ""}` : "UTC");
+      } catch { /* a zone this browser does not know */ }
+    }
+    return [...minutes].sort((a, b) => a[0] - b[0]).map(([, label]) => label).join(", ");
+  }
+
+  function link(text: string, id: string) {
+    const anchor = document.createElement("a");
+    anchor.href = `?id=${encodeURIComponent(id)}`;
+    anchor.textContent = text;
+    anchor.dataset.id = id;
+    return anchor;
+  }
+  function links(items: { text: string; id: string }[]) {
+    const span = document.createElement("span");
+    items.forEach((item, index) => { if (index) span.append(", "); span.append(link(item.text, item.id)); });
+    return items.length ? span : null;
+  }
+
+  function render(title: string, subtitle: Node | string, rows: Row[]) {
+    const heading = document.createElement("h2");
+    heading.textContent = title;
+    const sub = document.createElement("p");
+    sub.className = "sub";
+    sub.append(subtitle);
+    const dl = document.createElement("dl");
+    for (const [label, value, source] of rows) {
+      if (value === null || value === undefined || value === "") continue;
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      const content = document.createElement("span");
+      content.append(value);
+      dd.append(content);
+      if (source) {
+        const small = document.createElement("small");
+        small.textContent = source;
+        dd.append(small);
+      }
+      dl.append(dt, dd);
+    }
+    result.replaceChildren(heading, sub, dl);
+    return dl;
+  }
+
+  let token = 0;
+
+  async function showCountry(code: string) {
+    const current = ++token;
+    const [{ getCountry }, names, { getCountryFacts }, { loadAdministrativeDivisions }] = await Promise.all([countriesModule(), namesModule(), factsModule(), divisionsModule()]);
+    const country = getCountry(code);
+    if (!country || current !== token) return;
+    const iso2 = country.codes.iso2;
+    const facts = getCountryFacts(iso2);
+    const portuguese = getCountry(iso2, { locale: "pt-BR" })?.name ?? country.name;
+    const [capitals, languages, currencies, highest, neighbours, divisions] = await Promise.all([
+      names.getCountryCapitalNames(iso2, "en"),
+      Promise.all((facts?.officialLanguages ?? []).map(async (language) => (await names.getLanguageName(language, "en")) ?? language)),
+      Promise.all(country.currencies.map(async (currency) => `${(await names.getCurrencyName(currency.code, "en")) ?? currency.name ?? currency.code} (${currency.code})`)),
+      names.getHighestPointName(iso2, "en"),
+      country.neighbourCodes.map((neighbour) => ({ text: getCountry(neighbour)?.name ?? neighbour, id: neighbour })).sort((a, b) => a.text.localeCompare(b.text, "en")),
+      loadAdministrativeDivisions(iso2),
+    ]);
+    if (current !== token) return;
+    const sortedDivisions = [...divisions].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+    let statesNode: Node | null = null;
+    if (sortedDivisions.length) {
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = `${sortedDivisions.length}, show all`;
+      details.append(summary, links(sortedDivisions.map((division) => ({ text: division.name, id: division.code })))!);
+      statesNode = details;
+    }
+    const population = facts?.population;
+    const elevation = facts?.highestPoint?.elevationM;
+    render(`${country.flagEmoji} ${portuguese === country.name ? country.name : `${portuguese} · ${country.name}`}`, `Country or territory, ${country.codes.iso2}`, [
+      ["Capital", list(capitals.length ? [...capitals] : [country.capital ?? ""]), capitals.length ? "Wikidata" : "GeoNames"],
+      ["Population", population && `${number(population.value)}${population.year ? ` (${population.year})` : ""}`, "Wikidata"],
+      ["Area", country.areaKm2 ? `${number(country.areaKm2)} km²` : null, "GeoNames"],
+      ["Official languages", list(languages), "Wikidata"],
+      ["Currency", list(currencies), "GeoNames"],
+      ["Calling code", list([...country.callingCodes]), "GeoNames"],
+      ["Time zones", offsets(country.timeZones), "IANA"],
+      ["Neighbors", links(neighbours) ?? (country.neighbourCodes.length === 0 ? "None by land" : null), "GeoNames"],
+      ["Driving side", facts?.drivingSide ? (facts.drivingSide === "left" ? "Left" : "Right") : null, "Wikidata"],
+      ["Highest point", highest ? `${highest}${elevation ? `, ${number(elevation)} m` : ""}` : null, "Wikidata"],
+      ["States and provinces", statesNode, "GeoNames"],
+    ]);
+  }
+
+  async function showDivision(code: string) {
+    const current = ++token;
+    const countryCode = code.split(".")[0];
+    const [{ getCountry }, names, { loadDivisionFacts }, { loadAdministrativeDivisions }] = await Promise.all([countriesModule(), namesModule(), factsModule(), divisionsModule()]);
+    const [divisions, facts] = await Promise.all([loadAdministrativeDivisions(countryCode), loadDivisionFacts(code)]);
+    const division = divisions.find((item) => item.code === code);
+    const country = getCountry(countryCode);
+    if (!division || !country || current !== token) return;
+    const brazil = countryCode === "BR" && division.isoCode;
+    const [capital, areaCodes, biomes] = await Promise.all([
+      names.getDivisionCapitalName(code, brazil ? "pt-BR" : "en"),
+      brazil ? areaCodesModule().then((module) => module.getAreaCodesByState(division.isoCode!).map((row) => row.areaCode)) : undefined,
+      brazil ? biomesModule().then((module) => module.getBiomesByState(division.isoCode!).map((biome) => `${biome.name}${biome.names.en && biome.names.en !== biome.name ? ` (${biome.names.en})` : ""}`)) : undefined,
+    ]);
+    if (current !== token) return;
+    const byCode = new Map(divisions.map((item) => [item.code, item.name]));
+    const neighbours = (facts?.neighbours ?? []).map((neighbour) => ({ text: byCode.get(neighbour) ?? neighbour, id: neighbour })).sort((a, b) => a.text.localeCompare(b.text, "pt-BR"));
+    const abroad = [...new Set((facts?.crossBorderNeighbours ?? []).map((neighbour) => neighbour.split(".")[0]))].map((iso2) => ({ text: getCountry(iso2)?.name ?? iso2, id: iso2 }));
+    const population = facts?.population;
+    const subtitle = document.createElement("span");
+    subtitle.append(brazil ? `State of ${country.flagEmoji} ` : `State or province of ${country.flagEmoji} `, link(country.name, countryCode), division.isoCode ? `, ${division.isoCode}` : "");
+    const neighbourSource = facts?.neighboursSource === "natural-earth" ? "Natural Earth" : "Wikidata";
+    render(division.name, subtitle, [
+      ["Region", brazil ? regions[division.isoCode!] : null, "Official regions"],
+      ["Capital", capital, "Wikidata"],
+      ["Population", population && `${number(population.value)}${population.year ? ` (${population.year})` : ""}`, "Wikidata"],
+      ["Area", facts?.areaKm2 ? `${number(Math.round(facts.areaKm2))} km²` : null, "Wikidata"],
+      ["Neighbors", links(neighbours) ?? (facts?.neighbours?.length === 0 ? "None" : null), neighbourSource],
+      ["Also borders", links(abroad), "Natural Earth"],
+      ["Coast", facts?.coastal === null || facts?.coastal === undefined ? null : facts.coastal ? "Yes" : "No", "Natural Earth"],
+      ["Area codes (DDD)", areaCodes?.length ? areaCodes.join(", ") : null, "Anatel"],
+      ["Biomes", biomes?.length ? biomes.join(", ") : null, "IBGE, 2019"],
+      // A one-zone country gives the zone of all its states; Brazil's come from the fixed list above.
+      ["Time zones", country.timeZones.length === 1 ? offsets(country.timeZones) : brazil && division.isoCode ? offsets(brazilZones[division.isoCode] ?? ["America/Sao_Paulo"]) : null, "IANA"],
+    ]);
+  }
+
+  function show(id: string, push = true) {
+    if (push) history.pushState({ id }, "", `?id=${encodeURIComponent(id)}`);
+    return id.includes(".") ? showDivision(id) : showCountry(id);
+  }
+
+  let brazilStates: Promise<readonly { code: string; name: string; isoCode: string | null }[]> | undefined;
+
+  async function search(query: string): Promise<Hit[]> {
+    const folded = fold(query);
+    if (!folded) return [];
+    brazilStates ??= divisionsModule().then((module) => module.loadAdministrativeDivisions("BR"));
+    const [{ searchCountries, getCountry }, states] = await Promise.all([countriesModule(), brazilStates]);
+    // One ranking for countries and Brazilian states: exact name or code, then the start of the name, of a word, then any part.
+    const rank = (names: (string | null | undefined)[], codes: (string | null | undefined)[]) => {
+      if (codes.some((code) => code && fold(code) === folded)) return 0;
+      let best = 9;
+      for (const raw of names) {
+        if (!raw) continue;
+        const name = fold(raw);
+        const value = name === folded ? 0 : name.startsWith(folded) ? 1 : name.split(" ").some((word) => word.startsWith(folded)) ? 2 : folded.length > 2 && name.includes(folded) ? 3 : 9;
+        best = Math.min(best, value);
+      }
+      return best;
+    };
+    const ranked: { hit: Hit; rank: number }[] = [];
+    const alias = getCountry(query)?.codes.iso2; // "EUA", "UK", "Holland"
+    for (const country of searchCountries(query)) {
+      const portuguese = getCountry(country.codes.iso2, { locale: "pt-BR" })?.name;
+      const value = country.codes.iso2 === alias ? 0 : Math.min(3, rank([country.name, portuguese], [country.codes.iso2, country.codes.iso3]));
+      ranked.push({ hit: { kind: "country", code: country.codes.iso2, name: country.name, flag: country.flagEmoji }, rank: value });
+    }
+    const exactCountry = ranked.some((item) => item.rank === 0);
+    // Brazilian states also answer to their two letters ("SP").
+    let exactState = false;
+    for (const state of states) {
+      const value = rank([state.name], [state.isoCode?.slice(3)]);
+      if (value === 0) exactState = true;
+      if (value < 9) ranked.push({ hit: { kind: "division", code: state.code, name: state.name, country: "Brazil", flag: flagOf("BR") }, rank: value });
+    }
+    const hits = ranked.sort((x, y) => x.rank - y.rank).map((item) => item.hit);
+    if (folded.length >= 3 && !exactCountry && !exactState) {
+      worldDivisions ??= import("@getpanorama/data/global/divisions");
+      const { searchAdministrativeDivisions } = await worldDivisions;
+      for (const division of searchAdministrativeDivisions(query).slice(0, 12)) {
+        if (division.countryCode === "BR") continue;
+        const hit: Hit = { kind: "division", code: division.code, name: division.name, country: getCountry(division.countryCode)?.name ?? division.countryCode, flag: flagOf(division.countryCode) };
+        if (fold(division.name) === folded && !hits.some((item) => fold(item.name) === folded)) hits.unshift(hit);
+        else hits.push(hit);
+      }
+    }
+    return hits;
+  }
+
+  let typed = 0;
+  async function onInput(push: boolean) {
+    const query = input.value;
+    const current = ++typed;
+    hint.hidden = query.trim() !== "";
+    const hits = await search(query);
+    if (current !== typed) return;
+    if (!hits.length) {
+      others.hidden = true;
+      others.replaceChildren();
+      token++;
+      if (query.trim()) {
+        const empty = document.createElement("p");
+        empty.className = "sub";
+        empty.textContent = "Nothing found. Try the name in English or Portuguese, or a two-letter code.";
+        result.replaceChildren(empty);
+      } else result.replaceChildren();
+      return;
+    }
+    const [first, ...rest] = hits;
+    const more = rest.slice(0, 6);
+    others.hidden = more.length === 0;
+    others.replaceChildren(...(more.length ? ["Also: ", ...more.flatMap((hit, index) => [index ? ", " : "", link(`${hit.name}${hit.kind === "division" ? ` (${hit.country})` : ""}`, hit.code)])] : []));
+    if (push) history.replaceState({ q: query }, "", query ? `?q=${encodeURIComponent(query)}` : location.pathname);
+    await show(first.code, false);
+  }
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => onInput(true), 120); });
+  input.addEventListener("keydown", (event) => { if (event.key === "Escape") { input.value = ""; onInput(true); } });
+
+  document.querySelector(".explore")!.addEventListener("click", (event) => {
+    const anchor = (event.target as Element).closest("a");
+    if (!anchor || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (anchor.dataset.id) {
+      event.preventDefault();
+      others.hidden = true;
+      hint.hidden = true;
+      show(anchor.dataset.id);
+      result.scrollIntoView({ block: "nearest" });
+    } else if (anchor.dataset.q) {
+      event.preventDefault();
+      input.value = anchor.dataset.q;
+      onInput(true);
+    }
+  });
+
+  function fromLocation() {
+    const params = new URLSearchParams(location.search);
+    const id = params.get("id");
+    const q = params.get("q");
+    if (id) { hint.hidden = true; others.hidden = true; show(id, false); }
+    else if (q) { input.value = q; onInput(false); }
+    else { input.value = ""; hint.hidden = false; others.hidden = true; token++; result.replaceChildren(); }
+  }
+  addEventListener("popstate", fromLocation);
+  fromLocation();
+</script>
+
+<style>
+  .explore { margin-top: 1rem; }
+  input {
+    width: 100%; box-sizing: border-box; font: inherit; font-size: var(--sl-text-lg);
+    padding: 0.7rem 1rem; border: 1px solid var(--sl-color-gray-4); border-radius: 0.5rem;
+    background: var(--sl-color-black); color: var(--sl-color-white);
+  }
+  input:focus { outline: 2px solid var(--sl-color-accent); outline-offset: 1px; border-color: transparent; }
+  .hint, .others, .footer, :global(.explore .sub) { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
+  .hint, .others { margin-top: 0.6rem; }
+  #explore-result { margin-top: 1.5rem; min-height: 4rem; }
+  #explore-result :global(h2) { font-size: var(--sl-text-2xl); margin: 0; }
+  #explore-result :global(.sub) { margin-top: 0.25rem; }
+  #explore-result :global(dl) { display: grid; grid-template-columns: 11rem 1fr; margin-top: 1.25rem; }
+  #explore-result :global(dt),
+  #explore-result :global(dd) { margin: 0; padding: 0.55rem 0; border-top: 1px solid var(--sl-color-hairline); }
+  #explore-result :global(dt) { color: var(--sl-color-gray-3); font-weight: 400; }
+  #explore-result :global(dd) { display: flex; gap: 1rem; justify-content: space-between; align-items: baseline; min-width: 0; }
+  #explore-result :global(dd > span) { min-width: 0; overflow-wrap: anywhere; }
+  #explore-result :global(dd small) { flex: none; color: var(--sl-color-gray-3); font-size: var(--sl-text-xs); }
+  #explore-result :global(details) { border: 0; padding: 0; margin: 0; background: none; }
+  #explore-result :global(summary) { cursor: pointer; font-weight: 400; padding: 0; color: var(--sl-color-text-accent); }
+  #explore-result :global(details[open] summary) { margin-bottom: 0.4rem; }
+  .footer { margin-top: 2.5rem; padding-top: 0.75rem; border-top: 1px solid var(--sl-color-hairline); }
+  .explore :global(p) { margin-bottom: 0; }
+  @media (max-width: 40rem) {
+    #explore-result :global(dl) { grid-template-columns: 1fr; }
+    #explore-result :global(dt) { padding-bottom: 0; font-size: var(--sl-text-sm); }
+    #explore-result :global(dd) { border-top: 0; padding-top: 0.1rem; flex-direction: column; gap: 0; }
+  }
+</style>
