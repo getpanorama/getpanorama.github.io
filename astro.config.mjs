@@ -37,6 +37,7 @@ export default defineConfig({
       lastUpdated: false,
       pagination: true,
       sidebar: [
+        { label: "Explore", slug: "explore" },
         {
           label: "Start",
           items: [
