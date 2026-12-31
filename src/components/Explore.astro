@@ -6,6 +6,7 @@ import { countries, countriesManifest as manifest, getCountry } from "@getpanora
 import { administrativeDivisions } from "@getpanorama/data/global/divisions";
 import { getCurrencyQuotes } from "@getpanorama/data/economics/ptax";
 import { getCountryCapitalNames } from "@getpanorama/data/global/names";
+import { getCountryConventions } from "@getpanorama/data/global/conventions";
 import release from "../release.json";
 
 if (pkg.version !== release.version) {
@@ -36,6 +37,10 @@ for (const country of countries) {
     capitalOwners.set(folded, (capitalOwners.get(folded) ?? new Set()).add(country.codes.iso2));
   }
 }
+// UN M49 region names in Portuguese, from Node's CLDR at build time: some browsers (headless ones, small ICU builds) answer
+// Intl.DisplayNames with the bare code.
+const regionCodes = new Set(countries.flatMap((country) => { const c = getCountryConventions(country.codes.iso2); return [c?.region?.code, c?.subregion?.code].filter(Boolean) as string[]; }));
+const regionsPt = Object.fromEntries([...regionCodes].map((code) => [code, new Intl.DisplayNames(["pt-BR"], { type: "region" }).of(code)]).filter(([code, name]) => name && name !== code));
 const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => owners.size === 1).map(([name, owners]) => [name, [...owners][0]]));
 ---
 <div class="explore">
@@ -44,7 +49,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
   <p id="explore-hint" class="hint">Countries, capitals and states, in English or Portuguese, Brazilian cities and area codes. Try {examples.map((name, index) => <>{index > 0 && ", "}<a href={`?q=${encodeURIComponent(name)}`} data-q={name}>{name}</a></>)}.</p>
   <p id="explore-others" class="others" hidden></p>
   <div id="explore-result" aria-live="polite"></div>
-  <script type="application/json" id="explore-data" set:html={JSON.stringify({ rates, namesakes, places, capitals })} />
+  <script type="application/json" id="explore-data" set:html={JSON.stringify({ rates, namesakes, places, capitals, regionsPt })} />
   <p class="footer" data-imported={manifest.importedAt}>Panorama {pkg.version}, data as of {month}. <a href="/docs/start/sheets/">Download the spreadsheets</a>.</p>
 </div>
 
@@ -61,6 +66,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     namesakes: { folded: string; code: string; name: string; countryCode: string }[];
     places: string;
     capitals: Record<string, string>;
+    regionsPt: Record<string, string>;
   };
   const rateOf = new Map(data.rates.map((rate) => [rate.code, rate]));
   // Portuguese when the browser asks for it, or once a search matches a name only Portuguese uses ("Alemanha"); the
@@ -79,12 +85,8 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     "show all": "ver todos", metric: "métrico", US: "americano", UK: "britânico", paper: "papel", Letter: "Carta",
   };
   const t = (text: string) => (pt ? words[text] ?? text : text);
-  // UN M49 region names in Portuguese from the browser's own CLDR ("005" is "América do Sul").
-  const regionName = (code: string, english: string) => {
-    if (!pt) return english;
-    // Browsers without M49 names answer with the code itself: keep CLDR's English name then.
-    try { const name = new Intl.DisplayNames(["pt-BR"], { type: "region" }).of(code); return name && name !== code ? name : english; } catch { return english; }
-  };
+  // UN M49 region names in Portuguese ("005" is "América do Sul"), written at build time; CLDR's English name otherwise.
+  const regionName = (code: string, english: string) => (pt ? data.regionsPt[code] ?? english : english);
   const locale = () => (pt ? "pt-BR" : "en");
   const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(pt ? "pt-BR" : "en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   // Reais the way Brazilians write them (R$ 5,6768): "R$ 5.6768" reads as five thousand in Brazil.
