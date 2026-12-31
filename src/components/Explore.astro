@@ -217,7 +217,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     const conventions = getCountryConventions(iso2);
     const weekdays = pt ? ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"] : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
     const measures = pt ? { metric: "Métrico", US: "Americano", UK: "Métrico e imperial" } as const : { metric: "Metric", US: "US customary", UK: "Metric and imperial" } as const;
-    render(`${country.flagEmoji} ${portuguese === country.name ? country.name : pt ? `${portuguese} · ${country.name}` : `${portuguese} · ${country.name}`}`, `${pt ? "País ou território" : "Country or territory"}, ${country.codes.iso2}`, [
+    render(`${country.flagEmoji} ${portuguese === country.name ? country.name : pt ? `${portuguese} · ${country.name}` : `${country.name} · ${portuguese}`}`, `${pt ? "País ou território" : "Country or territory"}, ${country.codes.iso2}`, [
       ["Capital", list(capitals.length ? [...capitals] : [country.capital ?? ""]), capitals.length ? "Wikidata" : "GeoNames"],
       ["Population", population && `${number(population.value)}${population.year ? ` (${population.year})` : ""}`, "Wikidata"],
       ["Area", country.areaKm2 ? `${number(country.areaKm2)} km²` : null, "GeoNames"],
@@ -432,7 +432,10 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     const capitalOf = data.capitals[folded];
     if (capitalOf && !ranked.some((item) => item.hit.code === capitalOf)) {
       const country = getCountry(capitalOf, { locale: locale() })!;
-      ranked.push({ hit: { kind: "country", code: capitalOf, name: country.name, flag: country.flagEmoji, capital: query.trim() }, rank: 0 });
+      // The capital as the data writes it: a question ("time in tokyo") reaches here folded.
+      const names = [...await (await namesModule()).getCountryCapitalNames(capitalOf, locale()), ...await (await namesModule()).getCountryCapitalNames(capitalOf, "en")];
+      const capital = names.find((name) => fold(name) === folded) ?? query.trim();
+      ranked.push({ hit: { kind: "country", code: capitalOf, name: country.name, flag: country.flagEmoji, capital }, rank: 0 });
     }
     for (const namesake of data.namesakes) {
       if (namesake.folded === folded) ranked.push({ hit: { kind: "division", code: namesake.code, name: namesake.name, country: getCountry(namesake.countryCode, { locale: locale() })?.name ?? namesake.countryCode, flag: flagOf(namesake.countryCode) }, rank: 0 });
@@ -500,7 +503,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
   const leading = /^(?:(?:qual|quais) (?:e|sao) (?:a|o|as|os) )?(?:capital|capitais|populacao|habitantes|moeda|idioma|idiomas|lingua|fuso|fusos|fuso horario|bandeira|area|ddd|bioma|biomas|estados|cotacao|cambio|valor|preco|population|capital city|currency|language|languages|flag|time zone|states|price|rate)(?: (?:da|do|de|das|dos|of|in|the|of the))? /;
   const question = (text: string) => {
     const bare = fold(text).replace(/[?!.]+$/, "").trim();
-    const stripped = bare.replace(/^(?:que horas sao (?:em|no|na|nos|nas)|what time is it in) /, "").replace(leading, "").trim();
+    const stripped = bare.replace(/^(?:(?:que horas sao|que hora e|hora(?: local)?(?: agora)?|horario) (?:em|no|na|nos|nas|de|do|da)|what time is it in|(?:local |current )?time (?:now )?in) /, "").replace(leading, "").trim();
     return stripped && stripped !== bare ? stripped : text;
   };
 
