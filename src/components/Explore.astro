@@ -370,7 +370,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     return id.startsWith("place:") ? showPlace(id) : id.includes(".") ? showDivision(id) : showCountry(id);
   }
 
-  // A Brazilian city, town or neighborhood: "place:BR:<GeoNames ID>".
+  // A city, town or neighborhood: "place:<ISO alpha-2>:<GeoNames ID>" (Brazil, or a city searched with its country).
   const placeKinds: Record<string, string> = { PPLC: "National capital", PPLA: "State capital", PPLA2: "Seat of a municipality", PPLX: "Neighborhood or district" };
   async function showPlace(id: string) {
     const current = ++token;
@@ -381,8 +381,10 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     const country = getCountry(countryCode);
     if (!place || !country || current !== token) return;
     const division = divisions.find((item) => item.admin1Code === place.administrativeCodes.level1);
+    const divisionName = division ? (await divisionLabels([division])).get(division.code)! : "";
+    if (current !== token) return;
     const subtitle = document.createElement("span");
-    subtitle.append(pt ? "Lugar · " : "Place in ", ...(division ? [link(division.name, division.code), ", "] : []), `${country.flagEmoji} `, link(getCountry(countryCode, { locale: locale() })?.name ?? country.name, countryCode));
+    subtitle.append(pt ? "Lugar · " : "Place in ", ...(division ? [link(divisionName, division.code), ", "] : []), `${country.flagEmoji} `, link(getCountry(countryCode, { locale: locale() })?.name ?? country.name, countryCode));
     const coordinates = document.createElement("a");
     coordinates.href = `https://www.openstreetmap.org/?mlat=${place.latitude}&mlon=${place.longitude}#map=12/${place.latitude}/${place.longitude}`;
     coordinates.textContent = `${place.latitude.toFixed(4)}, ${place.longitude.toFixed(4)}`;
@@ -487,10 +489,11 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
         if (value === 0) pt = true; // a name only Portuguese uses, like "Alemanha"
         if (value < 9) ranked.push({ hit: { kind: "division", code, name: pt ? name : getAdministrativeDivision(code)?.name ?? name, country: getCountry(countryCode, { locale: locale() })?.name ?? countryCode, flag: flagOf(countryCode) }, rank: value });
       }
+      const ptNameOf = new Map(namesPt.map(([name, code]) => [code, name]));
       for (const division of searchAdministrativeDivisions(query).slice(0, 12)) {
         if (division.countryCode === "BR") continue;
         const value = rank([division.name], []);
-        if (value < 9) ranked.push({ hit: { kind: "division", code: division.code, name: division.name, country: getCountry(division.countryCode, { locale: locale() })?.name ?? division.countryCode, flag: flagOf(division.countryCode) }, rank: value });
+        if (value < 9) ranked.push({ hit: { kind: "division", code: division.code, name: (pt && ptNameOf.get(division.code)) || division.name, country: getCountry(division.countryCode, { locale: locale() })?.name ?? division.countryCode, flag: flagOf(division.countryCode) }, rank: value });
       }
     }
     return (ranked.length ? ranked : loose).sort((x, y) => x.rank - y.rank);
@@ -544,9 +547,24 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     const country = getCountry(within)?.codes.iso2 ?? exact?.codes.iso2;
     const state = states.find((item) => fold(item.name) === within || item.isoCode?.slice(3).toLowerCase() === within);
     const countryOf = (hit: Hit) => hit.kind === "country" ? hit.code : hit.kind === "place" ? hit.code.split(":")[1] : hit.code.split(".")[0];
-    return (await search(name)).filter(({ hit }) => state
+    const narrowed = (await search(name)).filter(({ hit }) => state
       ? (hit.kind === "place" && hit.country === state.name) || hit.code === state.code
       : country !== undefined && countryOf(hit) === country);
+    // Cities abroad load one country at a time, so they answer only when the country is named: "Springfield, EUA".
+    if (!country || country === "BR" || fold(name).length < 2) return narrowed;
+    const [{ searchCities }, { loadAdministrativeDivisions }] = await Promise.all([citiesModule(), divisionsModule()]);
+    const [places, divisions] = await Promise.all([searchCities(country, name), loadAdministrativeDivisions(country)]);
+    const labels = await divisionLabels(divisions);
+    const byAdmin = new Map(divisions.map((division) => [division.admin1Code, labels.get(division.code)!]));
+    const wanted = fold(name);
+    let exactPlace = false;
+    for (const place of places.slice(0, 8)) {
+      const placeName = fold(place.name);
+      const value = placeName === wanted ? (exactPlace ? 1 : 0) : placeName.startsWith(wanted) ? 1 : 2;
+      if (value === 0) exactPlace = true;
+      narrowed.push({ hit: { kind: "place", code: `place:${country}:${place.sourceId}`, name: place.name, country: byAdmin.get(place.administrativeCodes.level1 ?? "") ?? getCountry(country, { locale: locale() })?.name ?? country, flag: flagOf(country) }, rank: value });
+    }
+    return narrowed.sort((x, y) => x.rank - y.rank);
   }
 
   let typed = 0;
@@ -586,7 +604,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
         sheet.href = data.places;
         sheet.textContent = pt ? "na planilha de lugares" : "the places spreadsheet";
         tongue();
-        empty.append(pt ? "Nada encontrado. Tente um país ou estado em português ou inglês, uma cidade brasileira ou um código como SP ou US-GA. Cidades de outros países estão " : "Nothing found. Try a country or state in English or Portuguese, a Brazilian city, or a code like SP or US-GA. Cities in other countries are in ", sheet, pt ? " (arquivo grande, para computador)." : ".");
+        empty.append(pt ? "Nada encontrado. Tente um país ou estado em português ou inglês, uma cidade brasileira, uma cidade com o país (Springfield, EUA) ou um código como SP ou US-GA. Todas as cidades também estão " : "Nothing found. Try a country or state in English or Portuguese, a Brazilian city, a city with its country (Springfield, US), or a code like SP or US-GA. Every city is also in ", sheet, pt ? " (arquivo grande, para computador)." : ".");
         result.replaceChildren(empty);
       } else result.replaceChildren();
       return;
