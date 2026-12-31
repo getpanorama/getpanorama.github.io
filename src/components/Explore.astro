@@ -100,6 +100,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
   const citiesModule = () => import("@getpanorama/data/global/cities/load");
   const areaCodesModule = () => import("@getpanorama/data/brazil/area-codes");
   const biomesModule = () => import("@getpanorama/data/brazil/biomes");
+  const ptaxModule = () => import("@getpanorama/data/economics/ptax");
   // Every state and province in the world (about 100 KB gzipped): only when no country or Brazilian state is an exact match.
   let worldDivisions: Promise<typeof import("@getpanorama/data/global/divisions")> | undefined;
 
@@ -271,6 +272,55 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
       try { const name = new Intl.DisplayNames([language], { type: "currency" }).of(code); if (name) rateWords.add(fold(name)); } catch { /* an old browser */ }
     }
   }
+  // "dólar 15/03/2026", "euro 2026-03-15", "iene em 1/2/2026": one currency on one day, from the year of history in the
+  // package. A word naming several currencies ("coroa") or none gives nothing here.
+  const currencyOf = new Map<string, string>([["dolar", "USD"], ["dolares", "USD"], ["dollar", "USD"], ["euro", "EUR"], ["euros", "EUR"],
+    ["iene", "JPY"], ["yen", "JPY"], ["libra", "GBP"], ["libras", "GBP"], ["pound", "GBP"], ["franco", "CHF"]]);
+  for (const code of data.rates.map((rate) => rate.code)) {
+    currencyOf.set(code.toLowerCase(), code);
+    for (const language of ["en", "pt-BR"]) {
+      try { const name = new Intl.DisplayNames([language], { type: "currency" }).of(code); if (name) currencyOf.set(fold(name), code); } catch { /* an old browser */ }
+    }
+  }
+  function rateQuery(query: string): { code: string; date: string } | undefined {
+    const date = /(\d{1,2})\/(\d{1,2})\/(\d{4})|(\d{4})-(\d{2})-(\d{2})/.exec(query);
+    if (!date) return undefined;
+    const iso = date[3] ? `${date[3]}-${date[2].padStart(2, "0")}-${date[1].padStart(2, "0")}` : `${date[4]}-${date[5]}-${date[6]}`;
+    if (Number.isNaN(Date.parse(`${iso}T00:00:00Z`)) || new Date(`${iso}T00:00:00Z`).toISOString().slice(0, 10) !== iso) return undefined;
+    const words = fold(query.replace(date[0], " ")).replace(/\b(em|no|na|de|do|da|on|in|at)\b/g, " ").replace(/\s+/g, " ").trim();
+    const code = currencyOf.get(words);
+    return code ? { code, date: iso } : undefined;
+  }
+  async function showRateOn(code: string, date: string) {
+    const current = ++token;
+    const { getCurrencyQuoteHistory } = await ptaxModule();
+    if (current !== token) return;
+    const name = new Intl.DisplayNames([locale()], { type: "currency" }).of(code) ?? code;
+    const all = getCurrencyQuoteHistory(code);
+    const first = all[0]?.referenceDate;
+    const quote = getCurrencyQuoteHistory(code, { to: date }).at(-1);
+    const source = document.createElement("a");
+    source.href = "/docs/datasets/bcb-ptax/";
+    source.textContent = "Banco Central PTAX";
+    const subtitle = document.createElement("span");
+    if (!quote || (first && date < first)) {
+      subtitle.append(pt ? `Sem fechamento para ${day(date)} nesta versão: o histórico vai de ${day(first!)} a ${day(all.at(-1)!.referenceDate)}. ` : `No closing for ${day(date)} in this version: the history runs from ${day(first!)} to ${day(all.at(-1)!.referenceDate)}. `, source, ".");
+      render(`${name} (${code})`, subtitle, []);
+      return;
+    }
+    const last = all.at(-1)!.referenceDate;
+    const same = quote.referenceDate === date;
+    subtitle.append(date > last
+      ? (pt ? `${day(date)} é depois do último fechamento desta versão, de ${day(last)}: este é ele. Para hoje, veja o site do Banco Central. ` : `${day(date)} is after this version's latest closing, of ${day(last)}: this is it. For today's rate, see the Central Bank's site. `)
+      : same
+      ? (pt ? `Reais por unidade, fechamento de ${day(date)}. ` : `Reais per unit, closing of ${day(date)}. `)
+      : (pt ? `Não houve boletim em ${day(date)} (fim de semana ou feriado): este é o último fechamento antes, de ${day(quote.referenceDate)}. ` : `No bulletin on ${day(date)} (weekend or holiday): this is the last closing before it, of ${day(quote.referenceDate)}. `), source, ".");
+    render(`${name} (${code})`, subtitle, [
+      [pt ? "Venda" : "Sell", reais(quote.rateSell), "PTAX"],
+      [pt ? "Compra" : "Buy", reais(quote.rateBuy), "PTAX"],
+    ]);
+  }
+
   function showRates() {
     token++;
     const currencyName = new Intl.DisplayNames([locale()], { type: "currency" });
@@ -281,7 +331,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     const history = document.createElement("a");
     history.href = "https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-historico.csv";
     history.textContent = pt ? "Todos os fechamentos dos últimos 12 meses (planilha, CSV)" : "Every closing of the last 12 months (spreadsheet, CSV)";
-    subtitle.append(pt ? `Reais por unidade, taxa de venda, fechamento de ${day(data.rates[0].date)}. ` : `Reais per unit, sell rate, closing of ${day(data.rates[0].date)}. `, source, pt ? ", só 10 moedas. " : ", 10 currencies only. ", history, ".");
+    subtitle.append(pt ? `Reais por unidade, taxa de venda, fechamento de ${day(data.rates[0].date)}. ` : `Reais per unit, sell rate, closing of ${day(data.rates[0].date)}. `, source, pt ? ", só 10 moedas. " : ", 10 currencies only. ", history, pt ? `. Um dia do último ano: "dólar 15/03/2026".` : `. One day of the last year: "euro 2026-03-15".`);
     render("Exchange rates", subtitle, data.rates.map((rate) => [`${currencyName.of(rate.code) ?? rate.code} (${rate.code})`, reais(rate.sell)]));
   }
 
@@ -440,6 +490,13 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     const query = question(typedQuery);
     const current = ++typed;
     hint.hidden = query.trim() !== "";
+    const onDate = rateQuery(query);
+    if (onDate) {
+      others.hidden = true;
+      if (push) history.replaceState({ q: typedQuery }, "", `?q=${encodeURIComponent(typedQuery)}`);
+      showRateOn(onDate.code, onDate.date);
+      return;
+    }
     if (rateWords.has(fold(query))) {
       others.hidden = true;
       if (push) history.replaceState({ q: typedQuery }, "", `?q=${encodeURIComponent(typedQuery)}`);
