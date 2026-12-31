@@ -105,7 +105,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
   const ptaxModule = () => import("@getpanorama/data/economics/ptax");
   // Every state and province in the world (about 100 KB gzipped): only when no country or Brazilian state is an exact match.
   let worldDivisions: Promise<typeof import("@getpanorama/data/global/divisions")> | undefined;
-  let divisionNamesPt: Promise<[string, string][]> | undefined;
+  let divisionNamesPt: Promise<{ divisions: [string, string][]; places: [string, string, string, string][] }> | undefined;
 
   // Brazil's five official regions, and each state's IANA time zones (most follow Brasília; Pernambuco includes Fernando de
   // Noronha, Amazonas its western strip). Fixed lists: loading the towns file only for this row cost 190 KB per state.
@@ -392,7 +392,10 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     // Anatel's data lists area codes per state, not per city: the state's codes, labeled as such.
     const stateCodes = countryCode === "BR" && division?.isoCode ? (await areaCodesModule()).getAreaCodesByState(division.isoCode).map((row) => row.areaCode) : [];
     if (current !== token) return;
-    render(place.name, subtitle, [
+    // A capital found by its Portuguese name ("Munique") keeps both names, as countries do.
+    const portuguese = pt && divisionNamesPt ? (await divisionNamesPt).places.find((row) => row[1] === id)?.[0] : undefined;
+    if (current !== token) return;
+    render(portuguese ? `${portuguese} · ${place.name}` : place.name, subtitle, [
       ["Kind", t(placeKinds[place.featureCode] ?? "Town or city"), "GeoNames"],
       ["Municipality", place.administrativeLevel2Name && place.administrativeLevel2Name !== place.name ? place.administrativeLevel2Name : null, "GeoNames"],
       ["Population", place.population ? number(place.population) : null, "GeoNames"],
@@ -480,8 +483,8 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     }
     if (folded.length >= 3 && !exactCountry && !exactState) {
       worldDivisions ??= import("@getpanorama/data/global/divisions");
-      divisionNamesPt ??= fetch(new URL("division-names-pt.json", new URL("/explore/", location.href))).then((response) => response.ok ? response.json() : []).catch(() => []);
-      const [{ searchAdministrativeDivisions, getAdministrativeDivision }, namesPt] = await Promise.all([worldDivisions, divisionNamesPt]);
+      divisionNamesPt ??= fetch(new URL("division-names-pt.json", new URL("/explore/", location.href))).then((response) => response.ok ? response.json() : { divisions: [], places: [] }).catch(() => ({ divisions: [], places: [] }));
+      const [{ searchAdministrativeDivisions, getAdministrativeDivision }, { divisions: namesPt, places: placesPt }] = await Promise.all([worldDivisions, divisionNamesPt]);
       // "Nova Iorque", "Baviera": the Portuguese name finds the state the data names in its own language.
       for (const [name, code] of namesPt) {
         const value = rank([name], []);
@@ -490,6 +493,13 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
         if (value < 9) ranked.push({ hit: { kind: "division", code, name: pt ? name : getAdministrativeDivision(code)?.name ?? name, country: getCountry(countryCode, { locale: locale() })?.name ?? countryCode, flag: flagOf(countryCode) }, rank: value });
       }
       const ptNameOf = new Map(namesPt.map(([name, code]) => [code, name]));
+      // "Munique", "Nápoles": a state capital abroad by its Portuguese name opens the city.
+      for (const [name, code, local, divisionCode] of placesPt) {
+        if (fold(name) !== folded) continue;
+        pt = true;
+        const countryCode = code.split(":")[1];
+        ranked.push({ hit: { kind: "place", code, name: pt ? name : local, country: ptNameOf.get(divisionCode) ?? getAdministrativeDivision(divisionCode)?.name ?? countryCode, flag: flagOf(countryCode) }, rank: 0 });
+      }
       for (const division of searchAdministrativeDivisions(query).slice(0, 12)) {
         if (division.countryCode === "BR") continue;
         const value = rank([division.name], []);
