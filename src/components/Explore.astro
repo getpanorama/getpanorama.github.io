@@ -5,13 +5,14 @@ import pkg from "@getpanorama/data/package.json";
 import { countries, countriesManifest as manifest, getCountry } from "@getpanorama/data/global/countries";
 import { administrativeDivisions } from "@getpanorama/data/global/divisions";
 import { getCurrencyQuotes } from "@getpanorama/data/economics/ptax";
+import { getCountryCapitalNames } from "@getpanorama/data/global/names";
 import release from "../release.json";
 
 if (pkg.version !== release.version) {
   console.warn(`[explore] the site documents ${release.version} but depends on @getpanorama/data ${pkg.version}: pin the same version.`);
 }
 const month = new Date(manifest.importedAt).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-const examples = ["Brasil", "Japão", "Bahia", "São Paulo", "Portugal", "Texas", "dólar"];
+const examples = ["Brasil", "Japão", "Bahia", "São Paulo", "Londres", "Texas", "61", "dólar"];
 // Built into the page, not loaded: the latest PTAX closings (ten rows), and the states named like a country (Georgia),
 // so an exact country match can still offer them without the 100 KB list of every state.
 const order = ["USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "DKK", "NOK", "SEK"];
@@ -22,14 +23,28 @@ const countryNames = new Map(countries.flatMap((country) => [country.name, getCo
 const namesakes = administrativeDivisions.filter((division) => countryNames.has(fold(division.name)) && countryNames.get(fold(division.name)) !== division.countryCode)
   .map((division) => ({ folded: fold(division.name), code: division.code, name: division.name, countryCode: division.countryCode }));
 const places = "https://github.com/getpanorama/panorama/releases/latest/download/lugares-povoados-do-mundo.csv";
+// Capitals in English and Portuguese ("London", "Londres", "Pequim"), so a capital opens its country. Brazil's are left
+// out: "Brasília" is a Brazilian place with its own card. A name two countries share as a capital is dropped.
+const capitalOwners = new Map<string, Set<string>>();
+for (const country of countries) {
+  if (country.codes.iso2 === "BR") continue;
+  const names = [country.capital, ...(await getCountryCapitalNames(country.codes.iso2, "en")), ...(await getCountryCapitalNames(country.codes.iso2, "pt-BR"))];
+  for (const name of names) {
+    if (!name) continue;
+    const folded = fold(name);
+    if (countryNames.has(folded)) continue; // "Singapore", "Mexico": the country already answers
+    capitalOwners.set(folded, (capitalOwners.get(folded) ?? new Set()).add(country.codes.iso2));
+  }
+}
+const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => owners.size === 1).map(([name, owners]) => [name, [...owners][0]]));
 ---
 <div class="explore">
   <input id="explore-q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"
     placeholder="Brasil, Japan, Bahia, Campinas…" aria-label="Country, state or Brazilian city" aria-describedby="explore-hint" />
-  <p id="explore-hint" class="hint">Countries and states, in English or Portuguese, and Brazilian cities. Try {examples.map((name, index) => <>{index > 0 && ", "}<a href={`?q=${encodeURIComponent(name)}`} data-q={name}>{name}</a></>)}.</p>
+  <p id="explore-hint" class="hint">Countries, capitals and states, in English or Portuguese, Brazilian cities and area codes. Try {examples.map((name, index) => <>{index > 0 && ", "}<a href={`?q=${encodeURIComponent(name)}`} data-q={name}>{name}</a></>)}.</p>
   <p id="explore-others" class="others" hidden></p>
   <div id="explore-result" aria-live="polite"></div>
-  <script type="application/json" id="explore-data" set:html={JSON.stringify({ rates, namesakes, places })} />
+  <script type="application/json" id="explore-data" set:html={JSON.stringify({ rates, namesakes, places, capitals })} />
   <p class="footer" data-imported={manifest.importedAt}>Panorama {pkg.version}, data as of {month}. <a href="/docs/start/sheets/">Download the spreadsheets</a>.</p>
 </div>
 
@@ -45,6 +60,7 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     rates: { code: string; sell: number; date: string }[];
     namesakes: { folded: string; code: string; name: string; countryCode: string }[];
     places: string;
+    capitals: Record<string, string>;
   };
   const rateOf = new Map(data.rates.map((rate) => [rate.code, rate]));
   // Portuguese when the browser asks for it, or once a search matches a name only Portuguese uses ("Alemanha"); the
@@ -246,7 +262,15 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
   }
 
   // "dólar", "euro", "ptax": the ten PTAX currencies, in reais.
-  const rateWords = new Set(["dolar", "dolares", "dollar", "euro", "euros", "ptax", "cambio", "cotacao", "exchange rate", "exchange rates"]);
+  const rateWords = new Set(["dolar", "dolares", "dollar", "euro", "euros", "ptax", "cambio", "cotacao", "exchange rate", "exchange rates",
+    "iene", "yen", "libra", "libras", "pound", "franco", "coroa", "coroas", "krone"]);
+  // Every listed currency by its name in either language ("iene japonês", "Swiss franc") and its code ("JPY").
+  for (const code of data.rates.map((rate) => rate.code)) {
+    rateWords.add(code.toLowerCase());
+    for (const language of ["en", "pt-BR"]) {
+      try { const name = new Intl.DisplayNames([language], { type: "currency" }).of(code); if (name) rateWords.add(fold(name)); } catch { /* an old browser */ }
+    }
+  }
   function showRates() {
     token++;
     const currencyName = new Intl.DisplayNames([locale()], { type: "currency" });
@@ -323,18 +347,27 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     };
     const ranked: Ranked[] = [];
     const loose: Ranked[] = []; // found by another name or alias the page does not show; kept only when nothing else matches
-    const alias = getCountry(query)?.codes.iso2; // "EUA", "UK", "Holland"
-    for (const country of searchCountries(query)) {
+    const alias = getCountry(query)?.codes.iso2; // "EUA", "UK", "Holland", "76"
+    const found = [...searchCountries(query)];
+    // A UN number ("76", "076") is no name: getCountry finds it, searchCountries does not.
+    if (alias && /^\d+$/.test(folded) && !found.some((country) => country.codes.iso2 === alias)) found.unshift(getCountry(alias)!);
+    for (const country of found) {
       const portuguese = getCountry(country.codes.iso2, { locale: "pt-BR" })?.name;
       const value = country.codes.iso2 === alias ? 0 : rank([country.name, portuguese], [country.codes.iso2, country.codes.iso3]);
       // A name only Portuguese uses ("Alemanha", "Japão") switches the page to Portuguese.
       if (portuguese && fold(portuguese) === folded && folded !== fold(country.name)) pt = true;
       (value < 9 ? ranked : loose).push({ hit: { kind: "country", code: country.codes.iso2, name: pt ? portuguese ?? country.name : country.name, flag: country.flagEmoji }, rank: Math.min(value, 3) });
     }
+    const exactCountry = ranked.some((item) => item.rank === 0);
+    // A capital opens its country ("Londres"); it does not hide namesakes ("Buenos Aires" is also a province and a town).
+    const capitalOf = data.capitals[folded];
+    if (capitalOf && !ranked.some((item) => item.hit.code === capitalOf)) {
+      const country = getCountry(capitalOf, { locale: locale() })!;
+      ranked.push({ hit: { kind: "country", code: capitalOf, name: country.name, flag: country.flagEmoji }, rank: 0 });
+    }
     for (const namesake of data.namesakes) {
       if (namesake.folded === folded) ranked.push({ hit: { kind: "division", code: namesake.code, name: namesake.name, country: getCountry(namesake.countryCode, { locale: locale() })?.name ?? namesake.countryCode, flag: flagOf(namesake.countryCode) }, rank: 0 });
     }
-    const exactCountry = ranked.some((item) => item.rank === 0);
     // Brazilian places, unless the query is exactly a country: "salvador" is the city first, "são paulo" asks which one.
     if (folded.length >= 3 && !exactCountry) {
       const { searchCities } = await citiesModule();
@@ -365,6 +398,13 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
       }
     }
     return (ranked.length ? ranked : loose).sort((x, y) => x.rank - y.rank);
+  }
+
+  // "61" or "(21) 99999-0000": the states that area code covers (61 is the Federal District and part of Goiás).
+  async function areaCodeHits(query: string): Promise<Ranked[]> {
+    const { getStatesByAreaCode } = await areaCodesModule();
+    const states = getStatesByAreaCode(query);
+    return states.map((state, index) => ({ hit: { kind: "division", code: state.divisionCode, name: state.name, country: pt ? "Brasil" : "Brazil", flag: flagOf("BR") }, rank: index ? 1 : 0 }));
   }
 
   const label = (hit: Hit) => `${hit.flag} ${hit.name}${hit.kind === "place" ? `, ${pt ? "cidade em" : "city in"} ${hit.country}` : hit.kind === "division" ? `, ${pt ? "estado de" : "state of"} ${hit.country}` : ""}`;
@@ -406,7 +446,9 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
       showRates();
       return;
     }
-    const ranked = await search(query);
+    // Digits are an area code first; "76" (Brazil's UN number) or "US-06" still reach the ordinary search.
+    const byAreaCode = /\d/.test(query) ? await areaCodeHits(query) : [];
+    const ranked = byAreaCode.length ? byAreaCode : await search(query);
     if (current !== typed) return;
     if (push) history.replaceState({ q: typedQuery }, "", typedQuery ? `?q=${encodeURIComponent(typedQuery)}` : location.pathname);
     const seen = new Set<string>();
@@ -473,7 +515,7 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     input.placeholder = "Brasil, Japão, Bahia, Campinas…";
     input.setAttribute("aria-label", "País, estado ou cidade brasileira");
     const examples = hint.querySelectorAll("a");
-    hint.replaceChildren("Países e estados, em português ou inglês, e cidades brasileiras. Tente ", ...[...examples].flatMap((anchor, index) => [index ? ", " : "", anchor]), ".");
+    hint.replaceChildren("Países, capitais e estados, em português ou inglês, cidades brasileiras e DDDs. Tente ", ...[...examples].flatMap((anchor, index) => [index ? ", " : "", anchor]), ".");
     const footer = document.querySelector(".explore .footer");
     const sheets = footer?.querySelector("a");
     if (footer && sheets) {
