@@ -14,10 +14,10 @@ No code needed. Click a file to download it, then open it in Excel, LibreOffice 
 - **[em-alta-na-wikipedia.csv](https://github.com/getpanorama/panorama/releases/latest/download/em-alta-na-wikipedia.csv)**: the week's most read Wikipedia articles, by language and country
 - **[atencao-do-noticiario-por-pais.csv](https://github.com/getpanorama/panorama/releases/latest/download/atencao-do-noticiario-por-pais.csv)**: how much the news covered each country last week
 - **[populacao-regional-europeia.csv](https://github.com/getpanorama/panorama/releases/latest/download/populacao-regional-europeia.csv)**: population of European regions (Eurostat)
-- **[lugares-povoados-do-mundo.csv](https://github.com/getpanorama/panorama/releases/latest/download/lugares-povoados-do-mundo.csv)**: every place over 1,000 people (about 38 MB)
+- **[lugares-povoados-do-mundo.csv](https://github.com/getpanorama/panorama/releases/latest/download/lugares-povoados-do-mundo.csv)**: every place over 1,000 people (about 39 MB)
 - **[LICENCAS.md](https://github.com/getpanorama/panorama/releases/latest/download/LICENCAS.md)**: who to credit for each file
 
-Files are a snapshot from the release date and do not update by themselves. A new release usually comes out weekly; these links always get the latest. For today's exchange rate, see the Central Bank's site.
+Files are a snapshot from the release date and do not update by themselves. A data release usually comes out every two weeks; these links always get the latest. For today's exchange rate, see the Central Bank's site.
 
 Every column explained: [Spreadsheet columns](/docs/start/columns/).
 
