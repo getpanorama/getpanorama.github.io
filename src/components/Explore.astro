@@ -504,6 +504,24 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     return stripped && stripped !== bare ? stripped : text;
   };
 
+  // "Londres, Reino Unido", "Campinas, SP", "Springfield, US": when the whole query finds nothing, the part after the last
+  // comma narrows what the part before it finds, to a country or a Brazilian state.
+  async function qualifiedSearch(query: string): Promise<Ranked[]> {
+    const found = await search(query);
+    const comma = query.lastIndexOf(",");
+    if (found.length || comma < 0) return found;
+    const [name, within] = [query.slice(0, comma), fold(query.slice(comma + 1))];
+    if (!within) return search(name);
+    const [{ getCountry, searchCountries }, states] = await Promise.all([countriesModule(), brazilStates!]);
+    const exact = [...searchCountries(within)].find((country) => [country.name, getCountry(country.codes.iso2, { locale: "pt-BR" })?.name].some((label) => label && fold(label) === within));
+    const country = getCountry(within)?.codes.iso2 ?? exact?.codes.iso2;
+    const state = states.find((item) => fold(item.name) === within || item.isoCode?.slice(3).toLowerCase() === within);
+    const countryOf = (hit: Hit) => hit.kind === "country" ? hit.code : hit.kind === "place" ? hit.code.split(":")[1] : hit.code.split(".")[0];
+    return (await search(name)).filter(({ hit }) => state
+      ? (hit.kind === "place" && hit.country === state.name) || hit.code === state.code
+      : country !== undefined && countryOf(hit) === country);
+  }
+
   let typed = 0;
   async function onInput(push: boolean) {
     const typedQuery = input.value;
@@ -525,7 +543,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     }
     // Digits are an area code first; "76" (Brazil's UN number) or "US-06" still reach the ordinary search.
     const byAreaCode = /\d/.test(query) ? await areaCodeHits(query) : [];
-    const ranked = byAreaCode.length ? byAreaCode : await search(query);
+    const ranked = byAreaCode.length ? byAreaCode : await qualifiedSearch(query);
     if (current !== typed) return;
     if (push) history.replaceState({ q: typedQuery }, "", typedQuery ? `?q=${encodeURIComponent(typedQuery)}` : location.pathname);
     const seen = new Set<string>();
