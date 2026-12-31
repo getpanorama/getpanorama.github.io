@@ -258,7 +258,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     const population = facts?.population;
     const subtitle = document.createElement("span");
     const countryLabel = getCountry(countryCode, { locale: locale() })?.name ?? country.name;
-    subtitle.append(brazil ? `${pt ? "Estado do" : "State of"} ${country.flagEmoji} ` : `${pt ? "Estado ou província de" : "State or province of"} ${country.flagEmoji} `, link(countryLabel, countryCode), division.isoCode ? `, ${division.isoCode}` : "");
+    subtitle.append(brazil ? `${pt ? "Estado ·" : "State of"} ${country.flagEmoji} ` : `${pt ? "Estado ou província ·" : "State or province of"} ${country.flagEmoji} `, link(countryLabel, countryCode), division.isoCode ? `, ${division.isoCode}` : "");
     const neighbourSource = facts?.neighboursSource === "natural-earth" ? "Natural Earth" : "Wikidata";
     render(division.name, subtitle, [
       ["Region", brazil ? (pt ? regions[division.isoCode!]?.replace(/^.*\((.*)\)$/, "$1") : regions[division.isoCode!]) : null, t("Official regions")],
@@ -366,7 +366,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     if (!place || !country || current !== token) return;
     const division = divisions.find((item) => item.admin1Code === place.administrativeCodes.level1);
     const subtitle = document.createElement("span");
-    subtitle.append(pt ? "Lugar em " : "Place in ", ...(division ? [link(division.name, division.code), ", "] : []), `${country.flagEmoji} `, link(getCountry(countryCode, { locale: locale() })?.name ?? country.name, countryCode));
+    subtitle.append(pt ? "Lugar · " : "Place in ", ...(division ? [link(division.name, division.code), ", "] : []), `${country.flagEmoji} `, link(getCountry(countryCode, { locale: locale() })?.name ?? country.name, countryCode));
     const coordinates = document.createElement("a");
     coordinates.href = `https://www.openstreetmap.org/?mlat=${place.latitude}&mlon=${place.longitude}#map=12/${place.latitude}/${place.longitude}`;
     coordinates.textContent = `${place.latitude.toFixed(4)}, ${place.longitude.toFixed(4)}`;
@@ -476,7 +476,8 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     return states.map((state, index) => ({ hit: { kind: "division", code: state.divisionCode, name: state.name, country: pt ? "Brasil" : "Brazil", flag: flagOf("BR") }, rank: index ? 1 : 0 }));
   }
 
-  const label = (hit: Hit) => `${hit.flag} ${hit.name}${hit.kind === "place" ? `, ${pt ? "cidade em" : "city in"} ${hit.country}` : hit.kind === "division" ? `, ${pt ? "estado de" : "state of"} ${hit.country}` : ""}`;
+  // Portuguese needs each name's article ("da Argentina", "na Bahia"), which the data does not carry: a middle dot instead.
+  const label = (hit: Hit) => `${hit.flag} ${hit.name}${hit.kind === "place" ? `, ${pt ? "cidade ·" : "city in"} ${hit.country}` : hit.kind === "division" ? `, ${pt ? "estado ·" : "state of"} ${hit.country}` : ""}`;
 
   // Two or more equally good matches ("coreia", "georgia", "rio"): let the reader pick instead of guessing.
   function showChoices(hits: Hit[]) {
