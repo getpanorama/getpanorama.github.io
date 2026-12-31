@@ -188,6 +188,13 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
 
   let token = 0;
 
+  // In Portuguese, states and provinces outside Brazil by their Portuguese names where the data has one ("Baviera").
+  async function divisionLabels(divisions: readonly { code: string; name: string; countryCode: string }[]) {
+    if (!pt || !divisions.length || divisions[0].countryCode === "BR") return new Map(divisions.map((division) => [division.code, division.name]));
+    const names = await namesModule();
+    return new Map(await Promise.all(divisions.map(async (division) => [division.code, (await names.getDivisionName(division.code, "pt-BR")) ?? division.name] as const)));
+  }
+
   async function showCountry(code: string) {
     const current = ++token;
     const [{ getCountry }, names, { getCountryFacts }, { loadAdministrativeDivisions }, { getCountryConventions }] = await Promise.all([countriesModule(), namesModule(), factsModule(), divisionsModule(), conventionsModule()]);
@@ -207,8 +214,9 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
       country.neighbourCodes.map((neighbour) => ({ text: getCountry(neighbour, { locale: locale() })?.name ?? neighbour, id: neighbour })).sort((a, b) => a.text.localeCompare(b.text, locale())),
       loadAdministrativeDivisions(iso2),
     ]);
+    const labels = await divisionLabels(divisions);
     if (current !== token) return;
-    const sortedDivisions = [...divisions].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+    const sortedDivisions = [...divisions].map((division) => ({ code: division.code, name: labels.get(division.code)! })).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
     let statesNode: Node | null = null;
     if (sortedDivisions.length) {
       const details = document.createElement("details");
@@ -257,7 +265,8 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
       brazil ? biomesModule().then((module) => module.getBiomesByState(division.isoCode!).map((biome) => `${biome.name}${biome.names.en && biome.names.en !== biome.name ? ` (${biome.names.en})` : ""}`)) : undefined,
     ]);
     if (current !== token) return;
-    const byCode = new Map(divisions.map((item) => [item.code, item.name]));
+    const byCode = await divisionLabels(divisions);
+    if (current !== token) return;
     const neighbours = (facts?.neighbours ?? []).map((neighbour) => ({ text: byCode.get(neighbour) ?? neighbour, id: neighbour })).sort((a, b) => a.text.localeCompare(b.text, "pt-BR"));
     const abroad = [...new Set((facts?.crossBorderNeighbours ?? []).map((neighbour) => neighbour.split(".")[0]))].map((iso2) => ({ text: getCountry(iso2, { locale: locale() })?.name ?? iso2, id: iso2 }));
     const population = facts?.population;
