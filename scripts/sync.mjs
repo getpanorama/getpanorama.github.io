@@ -256,7 +256,10 @@ for (const section of dictionary.split(/^### /m).slice(1)) {
       if (names.length === 2 && / to /.test(cell)) return expected.slice(expected.indexOf(names[0]), expected.indexOf(names[1]) + 1);
       return names;
     });
-    if (JSON.stringify(listed) !== JSON.stringify(expected)) {
+    // Columns documented after the file's last one are for the next release: the dictionary can be merged before it ships.
+    const ahead = listed.length > expected.length && JSON.stringify(listed.slice(0, expected.length)) === JSON.stringify(expected);
+    if (ahead) console.warn(`${file}: documented ahead of ${tag}: ${listed.slice(expected.length).join(", ")}`);
+    else if (JSON.stringify(listed) !== JSON.stringify(expected)) {
       throw new Error(`docs/start/columns.md does not match ${file} of ${tag}.\n  file:       ${expected.join(", ")}\n  dictionary: ${listed.join(", ")}`);
     }
   }
