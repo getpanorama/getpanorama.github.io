@@ -30,7 +30,7 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
   <p id="explore-others" class="others" hidden></p>
   <div id="explore-result" aria-live="polite"></div>
   <script type="application/json" id="explore-data" set:html={JSON.stringify({ rates, namesakes, places })} />
-  <p class="footer">Panorama {pkg.version}, data as of {month}. <a href="/docs/start/sheets/">Download the spreadsheets</a>.</p>
+  <p class="footer" data-imported={manifest.importedAt}>Panorama {pkg.version}, data as of {month}. <a href="/docs/start/sheets/">Download the spreadsheets</a>.</p>
 </div>
 
 <script>
@@ -47,7 +47,30 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     places: string;
   };
   const rateOf = new Map(data.rates.map((rate) => [rate.code, rate]));
-  const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  // Portuguese when the browser asks for it, or once a search matches a name only Portuguese uses ("Alemanha"); the
+  // rest of the site stays in English. Values come from the package in the same language (CLDR and Wikidata names).
+  let pt = (navigator.languages ?? [navigator.language]).some((tag) => /^pt\b/i.test(tag ?? ""));
+  const words: Record<string, string> = {
+    Capital: "Capital", Population: "População", Area: "Área", "Official languages": "Idiomas oficiais", Currency: "Moeda",
+    "Calling code": "DDI", "Time zones": "Fusos horários", "Time zone": "Fuso horário", Neighbors: "Vizinhos", "None by land": "Nenhum por terra",
+    "Driving side": "Mão de direção", Left: "Esquerda", Right: "Direita", "Highest point": "Ponto mais alto", "UN region": "Região (ONU)",
+    "Week starts": "Semana começa", Clock: "Relógio", "12-hour (1:00 PM)": "12 horas (1:00 PM)", "24-hour (13:00)": "24 horas (13:00)",
+    Units: "Unidades", "States and provinces": "Estados e províncias", Region: "Região", "Also borders": "Faz fronteira também com",
+    Coast: "Litoral", Yes: "Sim", No: "Não", None: "Nenhum", "Area codes (DDD)": "DDD", Biomes: "Biomas", Kind: "Tipo", Municipality: "Município",
+    Coordinates: "Coordenadas", "Exchange rates": "Cotações", "Which one?": "Qual deles?", "Also: ": "Também: ",
+    "National capital": "Capital do país", "State capital": "Capital de estado", "Seat of a municipality": "Sede de município",
+    "Neighborhood or district": "Bairro ou distrito", "Town or city": "Cidade ou vila", "Official regions": "Regiões oficiais",
+    "show all": "ver todos", metric: "métrico", US: "americano", UK: "britânico", paper: "papel", Letter: "Carta",
+  };
+  const t = (text: string) => (pt ? words[text] ?? text : text);
+  // UN M49 region names in Portuguese from the browser's own CLDR ("005" is "América do Sul").
+  const regionName = (code: string, english: string) => {
+    if (!pt) return english;
+    // Browsers without M49 names answer with the code itself: keep CLDR's English name then.
+    try { const name = new Intl.DisplayNames(["pt-BR"], { type: "region" }).of(code); return name && name !== code ? name : english; } catch { return english; }
+  };
+  const locale = () => (pt ? "pt-BR" : "en");
+  const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(pt ? "pt-BR" : "en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   // Reais the way Brazilians write them (R$ 5,6768): "R$ 5.6768" reads as five thousand in Brazil.
   const reais = (value: number) => `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 5 })}`;
 
@@ -73,7 +96,7 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
   const brazilZones: Record<string, string[]> = { "BR-AC": ["America/Rio_Branco"], "BR-AM": ["America/Manaus", "America/Eirunepe"], "BR-RO": ["America/Porto_Velho"], "BR-RR": ["America/Boa_Vista"], "BR-MT": ["America/Cuiaba"], "BR-MS": ["America/Campo_Grande"], "BR-PE": ["America/Noronha", "America/Recife"] };
 
   const fold = (text: string) => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’\-]/g, " ").replace(/\s+/g, " ").trim();
-  const number = (value: number) => value.toLocaleString("en-US");
+  const number = (value: number) => value.toLocaleString(pt ? "pt-BR" : "en-US");
   const list = (items: readonly string[]) => items.filter(Boolean).join(", ");
   const flagOf = (iso2: string) => String.fromCodePoint(...[...iso2.toUpperCase()].map((letter) => 0x1f1a5 + letter.charCodeAt(0)));
 
@@ -105,7 +128,7 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
 
   function render(title: string, subtitle: Node | string, rows: Row[]) {
     const heading = document.createElement("h2");
-    heading.textContent = title;
+    heading.textContent = t(title);
     const sub = document.createElement("p");
     sub.className = "sub";
     sub.append(subtitle);
@@ -113,7 +136,7 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     for (const [label, value, source] of rows) {
       if (value === null || value === undefined || value === "") continue;
       const dt = document.createElement("dt");
-      dt.textContent = label;
+      dt.textContent = t(label);
       const dd = document.createElement("dd");
       const content = document.createElement("span");
       content.append(value);
@@ -140,14 +163,14 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     const facts = getCountryFacts(iso2);
     const portuguese = getCountry(iso2, { locale: "pt-BR" })?.name ?? country.name;
     const [capitals, languages, currencies, highest, neighbours, divisions] = await Promise.all([
-      names.getCountryCapitalNames(iso2, "en"),
-      Promise.all((facts?.officialLanguages ?? []).map(async (language) => (await names.getLanguageName(language, "en")) ?? language)),
+      names.getCountryCapitalNames(iso2, locale()),
+      Promise.all((facts?.officialLanguages ?? []).map(async (language) => (await names.getLanguageName(language, locale())) ?? (await names.getLanguageName(language, "en")) ?? language)),
       Promise.all(country.currencies.map(async (currency) => {
         const rate = rateOf.get(currency.code);
-        return `${(await names.getCurrencyName(currency.code, "en")) ?? currency.name ?? currency.code} (${currency.code})${rate ? ` · ${reais(rate.sell)} on ${day(rate.date)} (Banco Central PTAX, sell)` : ""}`;
+        return `${(await names.getCurrencyName(currency.code, locale())) ?? currency.name ?? currency.code} (${currency.code})${rate ? ` · ${reais(rate.sell)} ${pt ? "em" : "on"} ${day(rate.date)} (Banco Central PTAX, ${pt ? "venda" : "sell"})` : ""}`;
       })),
-      names.getHighestPointName(iso2, "en"),
-      country.neighbourCodes.map((neighbour) => ({ text: getCountry(neighbour)?.name ?? neighbour, id: neighbour })).sort((a, b) => a.text.localeCompare(b.text, "en")),
+      names.getHighestPointName(iso2, locale()),
+      country.neighbourCodes.map((neighbour) => ({ text: getCountry(neighbour, { locale: locale() })?.name ?? neighbour, id: neighbour })).sort((a, b) => a.text.localeCompare(b.text, locale())),
       loadAdministrativeDivisions(iso2),
     ]);
     if (current !== token) return;
@@ -156,16 +179,16 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     if (sortedDivisions.length) {
       const details = document.createElement("details");
       const summary = document.createElement("summary");
-      summary.textContent = `${sortedDivisions.length}, show all`;
+      summary.textContent = `${sortedDivisions.length}, ${t("show all")}`;
       details.append(summary, links(sortedDivisions.map((division) => ({ text: division.name, id: division.code })))!);
       statesNode = details;
     }
     const population = facts?.population;
     const elevation = facts?.highestPoint?.elevationM;
     const conventions = getCountryConventions(iso2);
-    const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-    const measures = { metric: "Metric", US: "US customary", UK: "Metric and imperial" } as const;
-    render(`${country.flagEmoji} ${portuguese === country.name ? country.name : `${portuguese} · ${country.name}`}`, `Country or territory, ${country.codes.iso2}`, [
+    const weekdays = pt ? ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado", "domingo"] : ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const measures = pt ? { metric: "Métrico", US: "Americano", UK: "Métrico e imperial" } as const : { metric: "Metric", US: "US customary", UK: "Metric and imperial" } as const;
+    render(`${country.flagEmoji} ${portuguese === country.name ? country.name : pt ? `${portuguese} · ${country.name}` : `${portuguese} · ${country.name}`}`, `${pt ? "País ou território" : "Country or territory"}, ${country.codes.iso2}`, [
       ["Capital", list(capitals.length ? [...capitals] : [country.capital ?? ""]), capitals.length ? "Wikidata" : "GeoNames"],
       ["Population", population && `${number(population.value)}${population.year ? ` (${population.year})` : ""}`, "Wikidata"],
       ["Area", country.areaKm2 ? `${number(country.areaKm2)} km²` : null, "GeoNames"],
@@ -173,13 +196,13 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
       ["Currency", list(currencies), "GeoNames"],
       ["Calling code", list([...country.callingCodes]), "GeoNames"],
       ["Time zones", offsets(country.timeZones), "IANA"],
-      ["Neighbors", links(neighbours) ?? (country.neighbourCodes.length === 0 ? "None by land" : null), "GeoNames"],
-      ["Driving side", facts?.drivingSide ? (facts.drivingSide === "left" ? "Left" : "Right") : null, "Wikidata"],
+      ["Neighbors", links(neighbours) ?? (country.neighbourCodes.length === 0 ? t("None by land") : null), "GeoNames"],
+      ["Driving side", facts?.drivingSide ? t(facts.drivingSide === "left" ? "Left" : "Right") : null, "Wikidata"],
       ["Highest point", highest ? `${highest}${elevation ? `, ${number(elevation)} m` : ""}` : null, "Wikidata"],
-      ["UN region", conventions?.region ? [conventions.subregion?.name, conventions.region.name].filter(Boolean).join(", ") : null, "Unicode CLDR"],
+      ["UN region", conventions?.region ? [conventions.subregion, conventions.region].filter(Boolean).map((region) => regionName(region!.code, region!.name)).join(", ") : null, "Unicode CLDR"],
       ["Week starts", conventions ? weekdays[conventions.week.firstDay - 1] : null, "Unicode CLDR"],
-      ["Clock", conventions ? (conventions.hourCycle === "h12" || conventions.hourCycle === "h11" ? "12-hour (1:00 PM)" : "24-hour (13:00)") : null, "Unicode CLDR"],
-      ["Units", conventions ? `${measures[conventions.measurementSystem]}, ${conventions.temperatureUnit === "fahrenheit" ? "°F" : "°C"}, ${conventions.paperSize === "US-Letter" ? "Letter" : "A4"} paper` : null, "Unicode CLDR"],
+      ["Clock", conventions ? (t(conventions.hourCycle === "h12" || conventions.hourCycle === "h11" ? "12-hour (1:00 PM)" : "24-hour (13:00)")) : null, "Unicode CLDR"],
+      ["Units", conventions ? `${measures[conventions.measurementSystem]}, ${conventions.temperatureUnit === "fahrenheit" ? "°F" : "°C"}, ${pt ? `papel ${conventions.paperSize === "US-Letter" ? "Carta" : "A4"}` : `${conventions.paperSize === "US-Letter" ? "Letter" : "A4"} paper`}` : null, "Unicode CLDR"],
       ["States and provinces", statesNode, "GeoNames"],
     ]);
   }
@@ -194,28 +217,29 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     if (!division || !country || current !== token) return;
     const brazil = countryCode === "BR" && division.isoCode;
     const [capital, areaCodes, biomes] = await Promise.all([
-      names.getDivisionCapitalName(code, brazil ? "pt-BR" : "en"),
+      names.getDivisionCapitalName(code, brazil || pt ? "pt-BR" : "en"),
       brazil ? areaCodesModule().then((module) => module.getAreaCodesByState(division.isoCode!).map((row) => row.areaCode)) : undefined,
       brazil ? biomesModule().then((module) => module.getBiomesByState(division.isoCode!).map((biome) => `${biome.name}${biome.names.en && biome.names.en !== biome.name ? ` (${biome.names.en})` : ""}`)) : undefined,
     ]);
     if (current !== token) return;
     const byCode = new Map(divisions.map((item) => [item.code, item.name]));
     const neighbours = (facts?.neighbours ?? []).map((neighbour) => ({ text: byCode.get(neighbour) ?? neighbour, id: neighbour })).sort((a, b) => a.text.localeCompare(b.text, "pt-BR"));
-    const abroad = [...new Set((facts?.crossBorderNeighbours ?? []).map((neighbour) => neighbour.split(".")[0]))].map((iso2) => ({ text: getCountry(iso2)?.name ?? iso2, id: iso2 }));
+    const abroad = [...new Set((facts?.crossBorderNeighbours ?? []).map((neighbour) => neighbour.split(".")[0]))].map((iso2) => ({ text: getCountry(iso2, { locale: locale() })?.name ?? iso2, id: iso2 }));
     const population = facts?.population;
     const subtitle = document.createElement("span");
-    subtitle.append(brazil ? `State of ${country.flagEmoji} ` : `State or province of ${country.flagEmoji} `, link(country.name, countryCode), division.isoCode ? `, ${division.isoCode}` : "");
+    const countryLabel = getCountry(countryCode, { locale: locale() })?.name ?? country.name;
+    subtitle.append(brazil ? `${pt ? "Estado do" : "State of"} ${country.flagEmoji} ` : `${pt ? "Estado ou província de" : "State or province of"} ${country.flagEmoji} `, link(countryLabel, countryCode), division.isoCode ? `, ${division.isoCode}` : "");
     const neighbourSource = facts?.neighboursSource === "natural-earth" ? "Natural Earth" : "Wikidata";
     render(division.name, subtitle, [
-      ["Region", brazil ? regions[division.isoCode!] : null, "Official regions"],
+      ["Region", brazil ? (pt ? regions[division.isoCode!]?.replace(/^.*\((.*)\)$/, "$1") : regions[division.isoCode!]) : null, t("Official regions")],
       ["Capital", capital, "Wikidata"],
       ["Population", population && `${number(population.value)}${population.year ? ` (${population.year})` : ""}`, "Wikidata"],
       ["Area", facts?.areaKm2 ? `${number(Math.round(facts.areaKm2))} km²` : null, "Wikidata"],
-      ["Neighbors", links(neighbours) ?? (facts?.neighbours?.length === 0 ? "None" : null), neighbourSource],
+      ["Neighbors", links(neighbours) ?? (facts?.neighbours?.length === 0 ? t("None") : null), neighbourSource],
       ["Also borders", links(abroad), "Natural Earth"],
-      ["Coast", facts?.coastal === null || facts?.coastal === undefined ? null : facts.coastal ? "Yes" : "No", "Natural Earth"],
+      ["Coast", facts?.coastal === null || facts?.coastal === undefined ? null : t(facts.coastal ? "Yes" : "No"), "Natural Earth"],
       ["Area codes (DDD)", areaCodes?.length ? areaCodes.join(", ") : null, "Anatel"],
-      ["Biomes", biomes?.length ? biomes.join(", ") : null, "Panorama, from IBGE's 2019 map"],
+      ["Biomes", biomes?.length ? biomes.join(", ") : null, pt ? "Panorama, a partir do mapa do IBGE de 2019" : "Panorama, from IBGE's 2019 map"],
       // A one-zone country gives the zone of all its states; Brazil's come from the fixed list above.
       ["Time zones", country.timeZones.length === 1 ? offsets(country.timeZones) : brazil && division.isoCode ? offsets(brazilZones[division.isoCode] ?? ["America/Sao_Paulo"]) : null, "IANA"],
     ]);
@@ -225,15 +249,15 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
   const rateWords = new Set(["dolar", "dolares", "dollar", "euro", "euros", "ptax", "cambio", "cotacao", "exchange rate", "exchange rates"]);
   function showRates() {
     token++;
-    const currencyName = new Intl.DisplayNames(["en"], { type: "currency" });
+    const currencyName = new Intl.DisplayNames([locale()], { type: "currency" });
     const subtitle = document.createElement("span");
     const source = document.createElement("a");
     source.href = "/docs/datasets/bcb-ptax/";
     source.textContent = "Banco Central PTAX";
     const history = document.createElement("a");
     history.href = "https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-historico.csv";
-    history.textContent = "Every closing of the last 12 months (spreadsheet, CSV)";
-    subtitle.append(`Reais per unit, sell rate, closing of ${day(data.rates[0].date)}. `, source, ", 10 currencies only. ", history, ".");
+    history.textContent = pt ? "Todos os fechamentos dos últimos 12 meses (planilha, CSV)" : "Every closing of the last 12 months (spreadsheet, CSV)";
+    subtitle.append(pt ? `Reais por unidade, taxa de venda, fechamento de ${day(data.rates[0].date)}. ` : `Reais per unit, sell rate, closing of ${day(data.rates[0].date)}. `, source, pt ? ", só 10 moedas. " : ", 10 currencies only. ", history, ".");
     render("Exchange rates", subtitle, data.rates.map((rate) => [`${currencyName.of(rate.code) ?? rate.code} (${rate.code})`, reais(rate.sell)]));
   }
 
@@ -254,13 +278,13 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     if (!place || !country || current !== token) return;
     const division = divisions.find((item) => item.admin1Code === place.administrativeCodes.level1);
     const subtitle = document.createElement("span");
-    subtitle.append(`Place in `, ...(division ? [link(division.name, division.code), ", "] : []), `${country.flagEmoji} `, link(country.name, countryCode));
+    subtitle.append(pt ? "Lugar em " : "Place in ", ...(division ? [link(division.name, division.code), ", "] : []), `${country.flagEmoji} `, link(getCountry(countryCode, { locale: locale() })?.name ?? country.name, countryCode));
     const coordinates = document.createElement("a");
     coordinates.href = `https://www.openstreetmap.org/?mlat=${place.latitude}&mlon=${place.longitude}#map=12/${place.latitude}/${place.longitude}`;
     coordinates.textContent = `${place.latitude.toFixed(4)}, ${place.longitude.toFixed(4)}`;
     coordinates.rel = "noopener";
     render(place.name, subtitle, [
-      ["Kind", placeKinds[place.featureCode] ?? "Town or city", "GeoNames"],
+      ["Kind", t(placeKinds[place.featureCode] ?? "Town or city"), "GeoNames"],
       ["Municipality", place.administrativeLevel2Name && place.administrativeLevel2Name !== place.name ? place.administrativeLevel2Name : null, "GeoNames"],
       ["Population", place.population ? number(place.population) : null, "GeoNames"],
       ["Time zone", `${offsets([place.timezone])} (${place.timezone})`, "IANA"],
@@ -282,7 +306,7 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
       const code = `${iso[1]}-${iso[2]}`.toUpperCase();
       const { loadAdministrativeDivisions } = await divisionsModule();
       const division = (await loadAdministrativeDivisions(iso[1].toUpperCase())).find((item) => item.isoCode === code);
-      if (division) return [{ hit: { kind: "division", code: division.code, name: division.name, country: getCountry(iso[1])!.name, flag: flagOf(iso[1]) }, rank: 0 }];
+      if (division) return [{ hit: { kind: "division", code: division.code, name: division.name, country: getCountry(iso[1], { locale: locale() })!.name, flag: flagOf(iso[1]) }, rank: 0 }];
     }
     // One ranking for countries and states: exact name or code, then the start of the name, then the start of a word.
     // Never the middle of a word: "rio" is not "Território".
@@ -303,10 +327,12 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     for (const country of searchCountries(query)) {
       const portuguese = getCountry(country.codes.iso2, { locale: "pt-BR" })?.name;
       const value = country.codes.iso2 === alias ? 0 : rank([country.name, portuguese], [country.codes.iso2, country.codes.iso3]);
-      (value < 9 ? ranked : loose).push({ hit: { kind: "country", code: country.codes.iso2, name: country.name, flag: country.flagEmoji }, rank: Math.min(value, 3) });
+      // A name only Portuguese uses ("Alemanha", "Japão") switches the page to Portuguese.
+      if (portuguese && fold(portuguese) === folded && folded !== fold(country.name)) pt = true;
+      (value < 9 ? ranked : loose).push({ hit: { kind: "country", code: country.codes.iso2, name: pt ? portuguese ?? country.name : country.name, flag: country.flagEmoji }, rank: Math.min(value, 3) });
     }
     for (const namesake of data.namesakes) {
-      if (namesake.folded === folded) ranked.push({ hit: { kind: "division", code: namesake.code, name: namesake.name, country: getCountry(namesake.countryCode)?.name ?? namesake.countryCode, flag: flagOf(namesake.countryCode) }, rank: 0 });
+      if (namesake.folded === folded) ranked.push({ hit: { kind: "division", code: namesake.code, name: namesake.name, country: getCountry(namesake.countryCode, { locale: locale() })?.name ?? namesake.countryCode, flag: flagOf(namesake.countryCode) }, rank: 0 });
     }
     const exactCountry = ranked.some((item) => item.rank === 0);
     // Brazilian places, unless the query is exactly a country: "salvador" is the city first, "são paulo" asks which one.
@@ -319,7 +345,7 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
         // Several towns share a name ("campinas", "bom jesus"): the largest one is the match, the others come under "Also".
         const value = name === folded ? (exactPlace ? 1 : 0) : name.startsWith(folded) ? 1 : name.split(" ").some((word) => word.startsWith(folded)) ? 2 : 9;
         if (value === 0) exactPlace = true;
-        if (value < 9) ranked.push({ hit: { kind: "place", code: `place:BR:${place.sourceId}`, name: place.name, country: statesByAdmin.get(place.administrativeCodes.level1) ?? "Brazil", flag: flagOf("BR") }, rank: value });
+        if (value < 9) ranked.push({ hit: { kind: "place", code: `place:BR:${place.sourceId}`, name: place.name, country: statesByAdmin.get(place.administrativeCodes.level1) ?? (pt ? "Brasil" : "Brazil"), flag: flagOf("BR") }, rank: value });
       }
     }
     // Brazilian states also answer to their two letters ("SP").
@@ -327,7 +353,7 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     for (const state of states) {
       const value = rank([state.name], [state.isoCode?.slice(3)]);
       if (value === 0) exactState = true;
-      if (value < 9) ranked.push({ hit: { kind: "division", code: state.code, name: state.name, country: "Brazil", flag: flagOf("BR") }, rank: value });
+      if (value < 9) ranked.push({ hit: { kind: "division", code: state.code, name: state.name, country: pt ? "Brasil" : "Brazil", flag: flagOf("BR") }, rank: value });
     }
     if (folded.length >= 3 && !exactCountry && !exactState) {
       worldDivisions ??= import("@getpanorama/data/global/divisions");
@@ -335,20 +361,20 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
       for (const division of searchAdministrativeDivisions(query).slice(0, 12)) {
         if (division.countryCode === "BR") continue;
         const value = rank([division.name], []);
-        if (value < 9) ranked.push({ hit: { kind: "division", code: division.code, name: division.name, country: getCountry(division.countryCode)?.name ?? division.countryCode, flag: flagOf(division.countryCode) }, rank: value });
+        if (value < 9) ranked.push({ hit: { kind: "division", code: division.code, name: division.name, country: getCountry(division.countryCode, { locale: locale() })?.name ?? division.countryCode, flag: flagOf(division.countryCode) }, rank: value });
       }
     }
     return (ranked.length ? ranked : loose).sort((x, y) => x.rank - y.rank);
   }
 
-  const label = (hit: Hit) => `${hit.flag} ${hit.name}${hit.kind === "place" ? `, city in ${hit.country}` : hit.kind === "division" ? `, state of ${hit.country}` : ""}`;
+  const label = (hit: Hit) => `${hit.flag} ${hit.name}${hit.kind === "place" ? `, ${pt ? "cidade em" : "city in"} ${hit.country}` : hit.kind === "division" ? `, ${pt ? "estado de" : "state of"} ${hit.country}` : ""}`;
 
   // Two or more equally good matches ("coreia", "georgia", "rio"): let the reader pick instead of guessing.
   function showChoices(hits: Hit[]) {
     token++;
     const intro = document.createElement("p");
     intro.className = "sub";
-    intro.textContent = "Which one?";
+    intro.textContent = t("Which one?");
     const choices = document.createElement("ul");
     choices.className = "choices";
     for (const hit of hits) {
@@ -394,8 +420,8 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
         empty.className = "sub";
         const sheet = document.createElement("a");
         sheet.href = data.places;
-        sheet.textContent = "the places spreadsheet";
-        empty.append("Nothing found. Try a country or state in English or Portuguese, a Brazilian city, or a code like SP or US-GA. Cities in other countries are in ", sheet, ".");
+        sheet.textContent = pt ? "na planilha de lugares" : "the places spreadsheet";
+        empty.append(pt ? "Nada encontrado. Tente um país ou estado em português ou inglês, uma cidade brasileira ou um código como SP ou US-GA. Cidades de outros países estão " : "Nothing found. Try a country or state in English or Portuguese, a Brazilian city, or a code like SP or US-GA. Cities in other countries are in ", sheet, pt ? " (arquivo grande, para computador)." : ".");
         result.replaceChildren(empty);
       } else result.replaceChildren();
       return;
@@ -410,7 +436,7 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     const [first, ...rest] = hits.map((item) => item.hit);
     const more = rest.slice(0, 6);
     others.hidden = more.length === 0;
-    others.replaceChildren(...(more.length ? ["Also: ", ...more.flatMap((hit, index) => [index ? ", " : "", link(`${hit.name}${hit.kind !== "country" ? ` (${hit.country})` : ""}`, hit.code)])] : []));
+    others.replaceChildren(...(more.length ? [t("Also: "), ...more.flatMap((hit, index) => [index ? ", " : "", link(`${hit.name}${hit.kind !== "country" ? ` (${hit.country})` : ""}`, hit.code)])] : []));
     await show(first.code, false);
   }
 
@@ -441,6 +467,22 @@ const places = "https://github.com/getpanorama/panorama/releases/latest/download
     if (id) { hint.hidden = true; others.hidden = true; show(id, false); }
     else if (q) { input.value = q; onInput(false); }
     else { input.value = ""; hint.hidden = false; others.hidden = true; token++; result.replaceChildren(); }
+  }
+  // The page is built in English; a Portuguese browser gets the hint and the box in Portuguese too.
+  if (pt) {
+    input.placeholder = "Brasil, Japão, Bahia, Campinas…";
+    input.setAttribute("aria-label", "País, estado ou cidade brasileira");
+    const examples = hint.querySelectorAll("a");
+    hint.replaceChildren("Países e estados, em português ou inglês, e cidades brasileiras. Tente ", ...[...examples].flatMap((anchor, index) => [index ? ", " : "", anchor]), ".");
+    const footer = document.querySelector(".explore .footer");
+    const sheets = footer?.querySelector("a");
+    if (footer && sheets) {
+      const [, version, month] = /Panorama (\S+), data as of (.+?)\./.exec(footer.textContent ?? "") ?? [];
+      sheets.textContent = "Baixe as planilhas";
+      const imported = (footer as HTMLElement).dataset.imported;
+      const monthPt = imported ? new Date(imported).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }) : month;
+      if (version) footer.replaceChildren(`Panorama ${version}, dados de ${monthPt}. `, sheets, ".");
+    }
   }
   addEventListener("popstate", fromLocation);
   fromLocation();
