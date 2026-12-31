@@ -155,7 +155,11 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     return items.length ? span : null;
   }
 
+  // The page is English; in Portuguese mode the answer says so, or a screen reader reads it with an English voice.
+  const tongue = () => { for (const element of [input, hint, others, result, document.querySelector<HTMLElement>(".explore .footer")]) if (element) element.lang = pt ? "pt-BR" : "en"; };
+
   function render(title: string, subtitle: Node | string, rows: Row[]) {
+    tongue();
     const heading = document.createElement("h2");
     heading.textContent = t(title);
     const sub = document.createElement("p");
@@ -561,6 +565,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
         const sheet = document.createElement("a");
         sheet.href = data.places;
         sheet.textContent = pt ? "na planilha de lugares" : "the places spreadsheet";
+        tongue();
         empty.append(pt ? "Nada encontrado. Tente um país ou estado em português ou inglês, uma cidade brasileira ou um código como SP ou US-GA. Cidades de outros países estão " : "Nothing found. Try a country or state in English or Portuguese, a Brazilian city, or a code like SP or US-GA. Cities in other countries are in ", sheet, pt ? " (arquivo grande, para computador)." : ".");
         result.replaceChildren(empty);
       } else result.replaceChildren();
@@ -576,6 +581,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     const [first, ...rest] = hits.map((item) => item.hit);
     const more = rest.slice(0, 6);
     others.hidden = more.length === 0;
+    tongue();
     others.replaceChildren(...(more.length ? [t("Also: "), ...more.flatMap((hit, index) => [index ? ", " : "", link(`${hit.name}${hit.kind !== "country" ? ` (${hit.country})` : ""}`, hit.code)])] : []));
     await show(first.code, false);
   }
@@ -613,6 +619,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     input.placeholder = "Brasil, Japão, Bahia, Campinas…";
     input.setAttribute("aria-label", "País, estado ou cidade brasileira");
     const examples = hint.querySelectorAll("a");
+    tongue();
     hint.replaceChildren("Países, capitais e estados, em português ou inglês, cidades brasileiras e DDDs. Tente ", ...[...examples].flatMap((anchor, index) => [index ? ", " : "", anchor]), ".");
     const footer = document.querySelector(".explore .footer");
     const sheets = footer?.querySelector("a");
