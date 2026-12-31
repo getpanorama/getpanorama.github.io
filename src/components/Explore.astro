@@ -560,7 +560,8 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     let exactPlace = false;
     for (const place of places.slice(0, 8)) {
       const placeName = fold(place.name);
-      const value = placeName === wanted ? (exactPlace ? 1 : 0) : placeName.startsWith(wanted) ? 1 : 2;
+      // Without an exact name, every near one ties, so the page asks instead of opening a lookalike ("München" is not Münchenbernsdorf).
+      const value = placeName === wanted ? (exactPlace ? 1 : 0) : 1;
       if (value === 0) exactPlace = true;
       narrowed.push({ hit: { kind: "place", code: `place:${country}:${place.sourceId}`, name: place.name, country: byAdmin.get(place.administrativeCodes.level1 ?? "") ?? getCountry(country, { locale: locale() })?.name ?? country, flag: flagOf(country) }, rank: value });
     }
