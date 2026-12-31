@@ -264,4 +264,13 @@ for (const section of dictionary.split(/^### /m).slice(1)) {
 const shipped = (await readdir(join(source, "downloads"))).filter((name) => name.endsWith(".csv"));
 const undocumented = shipped.filter((name) => !documented.has(name));
 if (undocumented.length) throw new Error(`docs/start/columns.md has no section for ${undocumented.join(", ")}.`);
+// The home page's table states counts by hand ("172,581 places"): keep them those of the release.
+{
+  const home = join(root, "src/content/docs/index.mdx");
+  const cityCounts = (await readJson("datasets/geography/global-cities/manifest.json")).counts;
+  const before = await readFile(home, "utf8");
+  const after = before.replace(/\| [\d,]+ places, [\d,]+ states \|/, `| ${cityCounts.places.toLocaleString("en-US")} places, ${cityCounts.administrativeDivisions.toLocaleString("en-US")} states |`);
+  if (after === before && !before.includes(`${cityCounts.places.toLocaleString("en-US")} places`)) throw new Error("index.mdx has no \"N places, N states\" row; update scripts/sync.mjs.");
+  if (after !== before) await writeFile(home, after);
+}
 console.log(`Synced ${Object.keys(pages).length} documents, ${datasets.length} datasets and the trends from ${tag}.`);
