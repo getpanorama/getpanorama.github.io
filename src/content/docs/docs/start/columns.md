@@ -38,7 +38,7 @@ One row per country or territory (250). From `capital_em_portugues` to `id_wikid
   Example: 8511965
 - **`fusos_horarios`**: Time zones, standard names\
   Example: America/Noronha, America/Belem, …
-- **`quantidade_de_fusos_horarios`**: How many time zones `fusos_horarios` lists\
+- **`quantidade_de_fusos_horarios`**: How many IANA zone names `fusos_horarios` lists (not time zones: see `quantidade_de_fusos_utc`)\
   Example: 16
 - **`vizinhos`**: Countries it shares a land border with, in Portuguese\
   Example: Argentina, Bolívia, Colômbia, …
@@ -108,6 +108,10 @@ One row per country or territory (250). From `capital_em_portugues` to `id_wikid
   Example: A4
 - **`casas_decimais_da_moeda`**: Decimal places of each currency\
   Example: BRL 2
+- **`fusos_utc`**: The country's time zones as people count them: its distinct standard-time UTC offsets\
+  Example: UTC-05:00, UTC-04:00, UTC-03:00, UTC-02:00
+- **`quantidade_de_fusos_utc`**: How many offsets `fusos_utc` lists\
+  Example: 4
 
 Wikidata columns are empty where Wikidata has no value or conflicting ones (`capital_em_portugues` is empty for 14, Hong Kong and Norway among them). Population years differ: compare with care.
 
@@ -147,7 +151,7 @@ One row per state, province or region (3,803). From `gentilico` to `id_wikidata`
   Example: não
 - **`fusos_horarios`**: Time zones of its places, most used first\
   Example: America/Cuiaba, America/Sao_Paulo
-- **`quantidade_de_fusos_horarios`**: How many time zones `fusos_horarios` lists\
+- **`quantidade_de_fusos_horarios`**: How many IANA zone names `fusos_horarios` lists (not time zones: see `quantidade_de_fusos_utc`)\
   Example: 2
 - **`ddds`**: Brazil only: area codes (DDD), from Anatel\
   Example: 65, 66
