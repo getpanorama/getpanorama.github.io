@@ -72,7 +72,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     "Driving side": "Mão de direção", Left: "Esquerda", Right: "Direita", "Highest point": "Ponto mais alto", "UN region": "Região (ONU)",
     "Week starts": "Semana começa", Clock: "Relógio", "12-hour (1:00 PM)": "12 horas (1:00 PM)", "24-hour (13:00)": "24 horas (13:00)",
     Units: "Unidades", "States and provinces": "Estados e províncias", Region: "Região", "Also borders": "Faz fronteira também com",
-    Coast: "Litoral", Yes: "Sim", No: "Não", None: "Nenhum", "Area codes (DDD)": "DDD", Biomes: "Biomas", Kind: "Tipo", Municipality: "Município",
+    Coast: "Litoral", Yes: "Sim", No: "Não", None: "Nenhum", "Area codes (DDD)": "DDD", "Area codes in the state": "DDDs do estado", Biomes: "Biomas", Kind: "Tipo", Municipality: "Município",
     Coordinates: "Coordenadas", "Exchange rates": "Cotações", "Which one?": "Qual deles?", "Also: ": "Também: ",
     "National capital": "Capital do país", "State capital": "Capital de estado", "Seat of a municipality": "Sede de município",
     "Neighborhood or district": "Bairro ou distrito", "Town or city": "Cidade ou vila", "Official regions": "Regiões oficiais",
@@ -357,12 +357,16 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     coordinates.href = `https://www.openstreetmap.org/?mlat=${place.latitude}&mlon=${place.longitude}#map=12/${place.latitude}/${place.longitude}`;
     coordinates.textContent = `${place.latitude.toFixed(4)}, ${place.longitude.toFixed(4)}`;
     coordinates.rel = "noopener";
+    // Anatel's data lists area codes per state, not per city: the state's codes, labeled as such.
+    const stateCodes = countryCode === "BR" && division?.isoCode ? (await areaCodesModule()).getAreaCodesByState(division.isoCode).map((row) => row.areaCode) : [];
+    if (current !== token) return;
     render(place.name, subtitle, [
       ["Kind", t(placeKinds[place.featureCode] ?? "Town or city"), "GeoNames"],
       ["Municipality", place.administrativeLevel2Name && place.administrativeLevel2Name !== place.name ? place.administrativeLevel2Name : null, "GeoNames"],
       ["Population", place.population ? number(place.population) : null, "GeoNames"],
       ["Time zone", `${offsets([place.timezone])} (${place.timezone})`, "IANA"],
       ["Coordinates", coordinates, "GeoNames"],
+      ["Area codes in the state", stateCodes.length ? stateCodes.join(", ") : null, pt ? "Anatel, por estado (não há DDD por cidade nos dados)" : "Anatel, by state (the data has no code per city)"],
     ]);
   }
 
