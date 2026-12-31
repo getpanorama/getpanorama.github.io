@@ -105,6 +105,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
   const ptaxModule = () => import("@getpanorama/data/economics/ptax");
   // Every state and province in the world (about 100 KB gzipped): only when no country or Brazilian state is an exact match.
   let worldDivisions: Promise<typeof import("@getpanorama/data/global/divisions")> | undefined;
+  let divisionNamesPt: Promise<[string, string][]> | undefined;
 
   // Brazil's five official regions, and each state's IANA time zones (most follow Brasília; Pernambuco includes Fernando de
   // Noronha, Amazonas its western strip). Fixed lists: loading the towns file only for this row cost 190 KB per state.
@@ -264,7 +265,9 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     const countryLabel = getCountry(countryCode, { locale: locale() })?.name ?? country.name;
     subtitle.append(brazil ? `${pt ? "Estado ·" : "State of"} ${country.flagEmoji} ` : `${pt ? "Estado ou província ·" : "State or province of"} ${country.flagEmoji} `, link(countryLabel, countryCode), division.isoCode ? `, ${division.isoCode}` : "");
     const neighbourSource = facts?.neighboursSource === "natural-earth" ? "Natural Earth" : "Wikidata";
-    render(division.name, subtitle, [
+    const portuguese = pt && countryCode !== "BR" ? await names.getDivisionName(code, "pt-BR") : undefined;
+    if (current !== token) return;
+    render(portuguese && fold(portuguese) !== fold(division.name) ? `${portuguese} · ${division.name}` : division.name, subtitle, [
       ["Region", brazil ? (pt ? regions[division.isoCode!]?.replace(/^.*\((.*)\)$/, "$1") : regions[division.isoCode!]) : null, t("Official regions")],
       ["Capital", capital, "Wikidata"],
       ["Population", population && `${number(population.value)}${population.year ? ` (${population.year})` : ""}`, "Wikidata"],
@@ -466,7 +469,15 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     }
     if (folded.length >= 3 && !exactCountry && !exactState) {
       worldDivisions ??= import("@getpanorama/data/global/divisions");
-      const { searchAdministrativeDivisions } = await worldDivisions;
+      divisionNamesPt ??= fetch(new URL("division-names-pt.json", new URL("/explore/", location.href))).then((response) => response.ok ? response.json() : []).catch(() => []);
+      const [{ searchAdministrativeDivisions, getAdministrativeDivision }, namesPt] = await Promise.all([worldDivisions, divisionNamesPt]);
+      // "Nova Iorque", "Baviera": the Portuguese name finds the state the data names in its own language.
+      for (const [name, code] of namesPt) {
+        const value = rank([name], []);
+        const countryCode = code.split(".")[0];
+        if (value === 0) pt = true; // a name only Portuguese uses, like "Alemanha"
+        if (value < 9) ranked.push({ hit: { kind: "division", code, name: pt ? name : getAdministrativeDivision(code)?.name ?? name, country: getCountry(countryCode, { locale: locale() })?.name ?? countryCode, flag: flagOf(countryCode) }, rank: value });
+      }
       for (const division of searchAdministrativeDivisions(query).slice(0, 12)) {
         if (division.countryCode === "BR") continue;
         const value = rank([division.name], []);
