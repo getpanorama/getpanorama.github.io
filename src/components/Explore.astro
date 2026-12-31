@@ -72,7 +72,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     "Driving side": "Mão de direção", Left: "Esquerda", Right: "Direita", "Highest point": "Ponto mais alto", "UN region": "Região (ONU)",
     "Week starts": "Semana começa", Clock: "Relógio", "12-hour (1:00 PM)": "12 horas (1:00 PM)", "24-hour (13:00)": "24 horas (13:00)",
     Units: "Unidades", "States and provinces": "Estados e províncias", Region: "Região", "Also borders": "Faz fronteira também com",
-    Coast: "Litoral", Yes: "Sim", No: "Não", None: "Nenhum", "Area codes (DDD)": "DDD", "Area codes in the state": "DDDs do estado", Biomes: "Biomas", Kind: "Tipo", Municipality: "Município",
+    Coast: "Litoral", Yes: "Sim", No: "Não", None: "Nenhum", "Area codes (DDD)": "DDD", "Area codes in the state": "DDDs do estado", "Local time now": "Hora local agora", Biomes: "Biomas", Kind: "Tipo", Municipality: "Município",
     Coordinates: "Coordenadas", "Exchange rates": "Cotações", "Which one?": "Qual deles?", "Also: ": "Também: ",
     "National capital": "Capital do país", "State capital": "Capital de estado", "Seat of a municipality": "Sede de município",
     "Neighborhood or district": "Bairro ou distrito", "Town or city": "Cidade ou vila", "Official regions": "Regiões oficiais",
@@ -116,6 +116,16 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
   const number = (value: number) => value.toLocaleString(pt ? "pt-BR" : "en-US");
   const list = (items: readonly string[]) => items.filter(Boolean).join(", ");
   const flagOf = (iso2: string) => String.fromCodePoint(...[...iso2.toUpperCase()].map((letter) => 0x1f1a5 + letter.charCodeAt(0)));
+
+  // The time now where every zone agrees on it ("14:05, qua."): the reader's clock and browser, not the dataset. Null for a
+  // country spread over several offsets, where one time would be wrong for most of it.
+  function localTime(zones: readonly string[]) {
+    const times = new Set<string>();
+    for (const zone of zones) {
+      try { times.add(new Intl.DateTimeFormat(locale(), { timeZone: zone, hour: "2-digit", minute: "2-digit", weekday: "short" }).format(new Date())); } catch { /* unknown zone */ }
+    }
+    return times.size === 1 ? [...times][0] : null;
+  }
 
   function offsets(zones: readonly string[]) {
     const minutes = new Map<number, string>();
@@ -213,6 +223,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
       ["Currency", list(currencies), "GeoNames"],
       ["Calling code", list([...country.callingCodes]), "GeoNames"],
       ["Time zones", offsets(country.timeZones), "IANA"],
+      ["Local time now", localTime(country.timeZones), pt ? "relógio deste aparelho" : "this device's clock"],
       ["Neighbors", links(neighbours) ?? (country.neighbourCodes.length === 0 ? t("None by land") : null), "GeoNames"],
       ["Driving side", facts?.drivingSide ? t(facts.drivingSide === "left" ? "Left" : "Right") : null, "Wikidata"],
       ["Highest point", highest ? `${highest}${elevation ? `, ${number(elevation)} m` : ""}` : null, "Wikidata"],
@@ -259,6 +270,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
       ["Biomes", biomes?.length ? biomes.join(", ") : null, pt ? "Panorama, a partir do mapa do IBGE de 2019" : "Panorama, from IBGE's 2019 map"],
       // A one-zone country gives the zone of all its states; Brazil's come from the fixed list above.
       ["Time zones", country.timeZones.length === 1 ? offsets(country.timeZones) : brazil && division.isoCode ? offsets(brazilZones[division.isoCode] ?? ["America/Sao_Paulo"]) : null, "IANA"],
+      ["Local time now", localTime(country.timeZones.length === 1 ? country.timeZones : brazil && division.isoCode ? brazilZones[division.isoCode] ?? ["America/Sao_Paulo"] : []), pt ? "relógio deste aparelho" : "this device's clock"],
     ]);
   }
 
@@ -365,6 +377,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
       ["Municipality", place.administrativeLevel2Name && place.administrativeLevel2Name !== place.name ? place.administrativeLevel2Name : null, "GeoNames"],
       ["Population", place.population ? number(place.population) : null, "GeoNames"],
       ["Time zone", `${offsets([place.timezone])} (${place.timezone})`, "IANA"],
+      ["Local time now", localTime([place.timezone]), pt ? "relógio deste aparelho" : "this device's clock"],
       ["Coordinates", coordinates, "GeoNames"],
       ["Area codes in the state", stateCodes.length ? stateCodes.join(", ") : null, pt ? "Anatel, por estado (não há DDD por cidade nos dados)" : "Anatel, by state (the data has no code per city)"],
     ]);
@@ -484,7 +497,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
   const leading = /^(?:(?:qual|quais) (?:e|sao) (?:a|o|as|os) )?(?:capital|capitais|populacao|habitantes|moeda|idioma|idiomas|lingua|fuso|fusos|fuso horario|bandeira|area|ddd|bioma|biomas|estados|cotacao|cambio|valor|preco|population|capital city|currency|language|languages|flag|time zone|states|price|rate)(?: (?:da|do|de|das|dos|of|in|the|of the))? /;
   const question = (text: string) => {
     const bare = fold(text).replace(/[?!.]+$/, "").trim();
-    const stripped = bare.replace(leading, "").trim();
+    const stripped = bare.replace(/^(?:que horas sao (?:em|no|na|nos|nas)|what time is it in) /, "").replace(leading, "").trim();
     return stripped && stripped !== bare ? stripped : text;
   };
 
