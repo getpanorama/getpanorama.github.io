@@ -66,7 +66,7 @@ One row per country or territory (250). From `capital_em_portugues` to `id_wikid
   Example: Brasília
 - **`gentilico`**: What its people are called, in Portuguese\
   Example: brasileiro
-- **`idiomas_oficiais`**: Official languages, in Portuguese\
+- **`idiomas_oficiais`**: Official languages, in Portuguese; in English where Portuguese has no name, and as the code where neither has one\
   Example: português
 - **`codigos_idiomas_oficiais`**: ISO codes of the official languages, same order\
   Example: pt
