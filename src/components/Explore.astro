@@ -150,6 +150,15 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     anchor.dataset.id = id;
     return anchor;
   }
+  // A link that searches, for what is found only on request ("Austin, Estados Unidos" loads that country's cities on click).
+  function ask(text: string, query: string) {
+    const anchor = document.createElement("a");
+    anchor.href = `?q=${encodeURIComponent(query)}`;
+    anchor.dataset.q = query;
+    anchor.textContent = text;
+    return anchor;
+  }
+
   function links(items: { text: string; id: string }[]) {
     const span = document.createElement("span");
     items.forEach((item, index) => { if (index) span.append(", "); span.append(link(item.text, item.id)); });
@@ -278,7 +287,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     if (current !== token) return;
     render(portuguese && fold(portuguese) !== fold(division.name) ? `${portuguese} · ${division.name}` : division.name, subtitle, [
       ["Region", brazil ? (pt ? regions[division.isoCode!]?.replace(/^.*\((.*)\)$/, "$1") : regions[division.isoCode!]) : null, t("Official regions")],
-      ["Capital", capital, "Wikidata"],
+      ["Capital", capital ? ask(capital, brazil ? `${capital}, ${division.isoCode!.slice(3)}` : `${capital}, ${countryLabel}`) : null, "Wikidata"],
       ["Population", population && `${number(population.value)}${population.year ? ` (${population.year})` : ""}`, "Wikidata"],
       ["Area", facts?.areaKm2 ? `${number(Math.round(facts.areaKm2))} km²` : null, "Wikidata"],
       ["Neighbors", links(neighbours) ?? (facts?.neighbours?.length === 0 ? t("None") : null), neighbourSource],
