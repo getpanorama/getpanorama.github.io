@@ -16,6 +16,25 @@ Code under Apache-2.0; the data is free to use, commercial use included, with cr
 
 It is an ES module: in plain Node, use a `.mjs` file or run `npm pkg set type=module`. `require()` works on Node 20.19+ (20.x) or 22.12+.
 
+## One import for the usual questions
+
+```ts
+import { getCountry, getCountries, getStates, getCities, getRate, getAreaCode } from "@getpanorama/data";
+
+await getCountry("Brasil");                        // a code or a name
+await getCountries({ locale: "pt-BR" });           // 250, sorted, for a select
+await getStates("BR");                             // 27, by name
+await getCities("BR", { state: "SP", limit: 10 }); // largest first; also { search: "campinas" }
+await getRate("USD");                              // reais per dollar, newest in this release
+await getAreaCode("(21) 99999-0000");              // DDD 21, Rio de Janeiro
+```
+
+Each function loads only its own data, the first time you call it. A wrong country, state, currency or option is an error that says what to pass, not an empty list. More, by level: [snippets](/docs/snippets/).
+
+## Without await
+
+Each dataset also has its own path, for synchronous code or the smallest bundle:
+
 ```ts
 import { getCountry, searchCountries, getCountriesByCallingCode } from "@getpanorama/data/global/countries";
 

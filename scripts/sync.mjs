@@ -41,12 +41,13 @@ const blob = (path) => `${repository}/blob/${tag}/${path}`;
 
 const content = join(root, "src/content/docs");
 const generated = join(content, "docs");
-for (const directory of ["api", "cli", "agents", "recipes", "changelog", "trust", "datasets"].map((name) => join(generated, name))) await rm(directory, { recursive: true, force: true });
+for (const directory of ["api", "cli", "agents", "snippets", "recipes", "changelog", "trust", "datasets"].map((name) => join(generated, name))) await rm(directory, { recursive: true, force: true });
 await rm(join(content, "this-week.md"), { force: true });
 
 // Repository documents and the routes they become. Links to anything else point to GitHub at the same tag.
 const pages = {
   "docs/public-api.md": { route: "docs/api", title: "API reference", description: "Every entry point, function, type and record of the package." },
+  "docs/snippets.md": { route: "docs/snippets", title: "Snippets", description: "Short examples to copy, by level: beginner, intermediate, advanced." },
   "docs/recipes.md": { route: "docs/recipes", title: "Recipes", description: "Small, complete examples for common tasks." },
   "docs/cli.md": { route: "docs/cli", title: "CLI and MCP", description: "The command line, and the MCP server for AI assistants." },
   "docs/agents.md": { route: "docs/agents", title: "For AI agents", description: "How agents should query Panorama and cite it." },

@@ -49,6 +49,7 @@ export default defineConfig({
             { label: "Python and other languages", slug: "docs/start/python" },
           ],
         },
+        { label: "Snippets", slug: "docs/snippets" },
         { label: "Recipes", slug: "docs/recipes" },
         { label: "Datasets", items: [{ autogenerate: { directory: "docs/datasets" } }] },
         {
