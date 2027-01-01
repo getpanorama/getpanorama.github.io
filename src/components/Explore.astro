@@ -114,7 +114,7 @@ for (const country of countries) {
   const ptaxModule = () => import("@getpanorama/data/economics/ptax");
   // Every state and province in the world (about 100 KB gzipped): only when no country or Brazilian state is an exact match.
   let worldDivisions: Promise<typeof import("@getpanorama/data/global/divisions")> | undefined;
-  let divisionNamesPt: Promise<{ divisions: [string, string][]; places: [string, string, string, string][] }> | undefined;
+  let divisionNamesPt: Promise<{ divisions: [string, string][]; places: [string, string, string, string][]; local: [string, string, string, string][]; namesakes: [string, string, string][]; big: [string, string][] }> | undefined;
 
   // Brazil's five official regions, and each state's IANA time zones (most follow Brasília; Pernambuco includes Fernando de
   // Noronha, Amazonas its western strip). Fixed lists: loading the towns file only for this row cost 190 KB per state.
@@ -476,7 +476,9 @@ for (const country of countries) {
   let brazilStates: Promise<readonly { code: string; name: string; isoCode: string | null }[]> | undefined;
   type Ranked = { hit: Hit; rank: number };
 
-  async function search(query: string): Promise<Ranked[]> {
+  async function search(typed: string): Promise<Ranked[]> {
+    // "Nova York" is how Brazil usually writes it; the data's Portuguese name is "Nova Iorque".
+    const query = fold(typed).startsWith("nova york") ? `Nova Iorque${typed.slice(9)}` : typed;
     const folded = fold(query);
     if (!folded) return [];
     brazilStates ??= divisionsModule().then((module) => module.loadAdministrativeDivisions("BR"));
@@ -553,8 +555,8 @@ for (const country of countries) {
     }
     if (folded.length >= 3 && !exactCountry && !exactState) {
       worldDivisions ??= import("@getpanorama/data/global/divisions");
-      divisionNamesPt ??= fetch(new URL("division-names-pt.json", new URL("/explore/", location.href))).then((response) => response.ok ? response.json() : { divisions: [], places: [] }).catch(() => ({ divisions: [], places: [] }));
-      const [{ searchAdministrativeDivisions, getAdministrativeDivision }, { divisions: namesPt, places: placesPt }] = await Promise.all([worldDivisions, divisionNamesPt]);
+      divisionNamesPt ??= fetch(new URL("division-names-pt.json", new URL("/explore/", location.href))).then((response) => response.ok ? response.json() : { divisions: [], places: [], local: [], namesakes: [], big: [] }).catch(() => ({ divisions: [], places: [], local: [], namesakes: [], big: [] }));
+      const [{ searchAdministrativeDivisions, getAdministrativeDivision }, { divisions: namesPt, places: placesPt, local: placesLocal = [], big = [] }] = await Promise.all([worldDivisions, divisionNamesPt]);
       // "Nova Iorque", "Baviera": the Portuguese name finds the state the data names in its own language.
       for (const [name, code] of namesPt) {
         const value = rank([name], []);
@@ -570,10 +572,31 @@ for (const country of countries) {
         const countryCode = code.split(":")[1];
         ranked.push({ hit: { kind: "place", code, name: pt ? name : local, country: ptNameOf.get(divisionCode) ?? getAdministrativeDivision(divisionCode)?.name ?? countryCode, flag: flagOf(countryCode) }, rank: 0 });
       }
+      // "München", "Milano": a state capital by its local name opens the city, shown by the name the data uses.
+      for (const [name, code, local, divisionCode] of placesLocal) {
+        if (fold(name) !== folded || ranked.some((item) => item.hit.code === code)) continue;
+        const countryCode = code.split(":")[1];
+        ranked.push({ hit: { kind: "place", code, name: local, country: (pt && ptNameOf.get(divisionCode)) || getAdministrativeDivision(divisionCode)?.name || countryCode, flag: flagOf(countryCode) }, rank: 0 });
+      }
+      // "Los Angeles", "Sevilla": a large city abroad by the name the data uses, without its country.
+      for (const [name, code] of big) {
+        if (fold(name) !== folded || ranked.some((item) => item.hit.code === code)) continue;
+        const countryCode = code.split(":")[1];
+        ranked.push({ hit: { kind: "place", code, name, country: getCountry(countryCode, { locale: locale() })?.name ?? countryCode, flag: flagOf(countryCode) }, rank: 0 });
+      }
       for (const division of searchAdministrativeDivisions(query).slice(0, 12)) {
         if (division.countryCode === "BR") continue;
         const value = rank([division.name], []);
         if (value < 9) ranked.push({ hit: { kind: "division", code: division.code, name: (pt && ptNameOf.get(division.code)) || division.name, country: getCountry(division.countryCode, { locale: locale() })?.name ?? division.countryCode, flag: flagOf(division.countryCode) }, rank: value });
+      }
+    }
+    // A state found with a namesake city ("Nova Iorque" the state, New York City): offer the city too, at the same rank.
+    if (divisionNamesPt) {
+      const { namesakes = [] } = await divisionNamesPt;
+      for (const item of [...ranked]) {
+        if (item.hit.kind !== "division") continue;
+        const city = namesakes.find(([code]) => code === item.hit.code);
+        if (city && !ranked.some((other) => other.hit.code === city[1])) ranked.push({ hit: { kind: "place", code: city[1], name: city[2], country: item.hit.name, flag: item.hit.flag }, rank: item.rank });
       }
     }
     return (ranked.length ? ranked : loose).sort((x, y) => x.rank - y.rank);
@@ -674,7 +697,10 @@ for (const country of countries) {
       showAmount(amount.value, amount.code);
       return;
     }
-    const onDate = rateQuery(query);
+    // "euro ontem", "dólar yesterday": yesterday on this device's calendar, as a date.
+    const yesterday = /\s(?:ontem|yesterday)$/i.exec(query);
+    const day = new Date(Date.now() - 86_400_000);
+    const onDate = rateQuery(yesterday ? `${query.slice(0, yesterday.index)} ${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}` : query);
     if (onDate) {
       others.hidden = true;
       if (push) history.replaceState({ q: typedQuery }, "", `?q=${encodeURIComponent(typedQuery)}`);
