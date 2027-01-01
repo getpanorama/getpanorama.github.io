@@ -99,7 +99,7 @@ for (const country of countries) {
   const locale = () => (pt ? "pt-BR" : "en");
   const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(pt ? "pt-BR" : "en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   // Reais the way Brazilians write them (R$ 5,6768): "R$ 5.6768" reads as five thousand in Brazil.
-  const reais = (value: number) => `R$ ${value.toLocaleString("pt-BR", { minimumFractionDigits: 4, maximumFractionDigits: 5 })}`;
+  const reais = (value: number) => `R$ ${value.toLocaleString(pt ? "pt-BR" : "en-US", { minimumFractionDigits: 4, maximumFractionDigits: 5 })}`;
 
   // The modules load on the first keystroke (or a link with ?q=), not with the page.
   const countriesModule = () => import("@getpanorama/data/global/countries");
@@ -296,7 +296,8 @@ for (const country of countries) {
     if (!division || !country || current !== token) return;
     const brazil = countryCode === "BR" && division.isoCode;
     // Brazil's largest places (its cities load with most searches anyway); neighborhoods (PPLX) left out.
-    const largest = brazil ? citiesModule().then((module) => module.loadCities("BR")).then((all) => all.filter((place) => place.administrativeCodes.level1 === division.admin1Code && place.featureCode !== "PPLX" && place.population)
+    // Brazil's places load with most searches anyway; elsewhere only when asked ("largest city of Texas").
+    const largest = brazil || askLargest ? citiesModule().then((module) => module.loadCities(division.countryCode)).then((all) => all.filter((place) => place.administrativeCodes.level1 === division.admin1Code && place.featureCode !== "PPLX" && place.population)
       .sort((a, b) => (b.population ?? 0) - (a.population ?? 0)).slice(0, 5)) : Promise.resolve([]);
     const [capital, areaCodes, biomes, topPlaces] = await Promise.all([
       names.getDivisionCapitalName(code, brazil || pt ? "pt-BR" : "en"),
@@ -325,7 +326,7 @@ for (const country of countries) {
       ["Also borders", links(abroad), "Natural Earth"],
       ["Coast", facts?.coastal === null || facts?.coastal === undefined ? null : t(facts.coastal ? "Yes" : "No"), "Natural Earth"],
       ["Area codes (DDD)", areaCodes?.length ? areaCodes.join(", ") : null, "Anatel"],
-      ["Largest places", topPlaces.length ? links(topPlaces.map((place) => ({ text: `${place.name} (${number(place.population!)})`, id: `place:BR:${place.sourceId}` }))) : null, pt ? "GeoNames; ano varia, não é censo" : "GeoNames; year varies, not a census"],
+      ["Largest places", topPlaces.length ? links(topPlaces.map((place) => ({ text: `${place.name} (${number(place.population!)})`, id: `place:${division.countryCode}:${place.sourceId}` }))) : null, pt ? "GeoNames; ano varia, não é censo" : "GeoNames; year varies, not a census"],
       ["Biomes", biomes?.length ? biomes.join(", ") : null, pt ? "Panorama, a partir do mapa do IBGE de 2019" : "Panorama, from IBGE's 2019 map"],
       // A one-zone country gives the zone of all its states; Brazil's come from the fixed list above.
       ["Time zones", country.timeZones.length === 1 ? offsets(country.timeZones) : brazil && division.isoCode ? offsets(brazilZones[division.isoCode] ?? ["America/Sao_Paulo"]) : null, "IANA"],
@@ -405,7 +406,7 @@ for (const country of countries) {
     const rate = data.rates.find((item) => item.code === code);
     if (!rate) return;
     const name = new Intl.DisplayNames([locale()], { type: "currency" }).of(code) ?? code;
-    const money = (amount: number) => `R$ ${amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const money = (amount: number) => `R$ ${amount.toLocaleString(pt ? "pt-BR" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const source = document.createElement("a");
     source.href = "/docs/datasets/bcb-ptax/";
     source.textContent = "Banco Central PTAX";
@@ -558,10 +559,13 @@ for (const country of countries) {
       divisionNamesPt ??= fetch(new URL("division-names-pt.json", new URL("/explore/", location.href))).then((response) => response.ok ? response.json() : { divisions: [], places: [], local: [], namesakes: [], big: [] }).catch(() => ({ divisions: [], places: [], local: [], namesakes: [], big: [] }));
       const [{ searchAdministrativeDivisions, getAdministrativeDivision }, { divisions: namesPt, places: placesPt, local: placesLocal = [], big = [] }] = await Promise.all([worldDivisions, divisionNamesPt]);
       // "Nova Iorque", "Baviera": the Portuguese name finds the state the data names in its own language.
+      // A name the data itself uses ("Lagos", Nigeria's state and city) keeps the page's language, even where it is also
+      // the Portuguese name of somewhere else (South Sudan's Lakes state).
+      const dataExact = searchAdministrativeDivisions(query).some((division) => fold(division.name) === folded) || big.some(([name]) => fold(name) === folded);
       for (const [name, code] of namesPt) {
         const value = rank([name], []);
         const countryCode = code.split(".")[0];
-        if (value === 0) pt = true; // a name only Portuguese uses, like "Alemanha"
+        if (value === 0 && !dataExact) pt = true; // a name only Portuguese uses, like "Alemanha"
         if (value < 9) ranked.push({ hit: { kind: "division", code, name: pt ? name : getAdministrativeDivision(code)?.name ?? name, country: getCountry(countryCode, { locale: locale() })?.name ?? countryCode, flag: flagOf(countryCode) }, rank: value });
       }
       const ptNameOf = new Map(namesPt.map(([name, code]) => [code, name]));
@@ -638,9 +642,11 @@ for (const country of countries) {
   const leading = new RegExp(`^(?:(?:qual|quais) (?:e|sao) (?:a|o|as|os) )?(?:${topics.join("|")})(?: (?:da|do|de|das|dos|of|in|the|of the|o|a|os|as|em|no|na))*(?: (?:o|a|os|as|the))? `);
   // "cidade de São Paulo", "São Paulo cidade": the person says which one they mean.
   let wants: "place" | "division" | undefined;
+  let askLargest = false;
   const question = (text: string) => {
     wants = undefined;
     let bare = fold(text).replace(/[?!.]+$/, "").trim();
+    askLargest = /^(?:(?:a|as) )?(?:maior|maiores) cidades?|^(?:the )?(?:largest|biggest) (?:city|cities)|^cidades|^cities/.test(bare);
     bare = bare.replace(/ (?:hoje|agora|atual|today|now)$/, "");
     const city = /^(?:a )?cidade (?:de|do|da) (.+)$|^(.+) (?:cidade|city)$|^(?:city of) (.+)$/.exec(bare);
     const state = /^(?:o )?estado (?:de|do|da) (.+)$|^(.+) (?:estado|state)$|^(?:state of) (.+)$/.exec(bare);
