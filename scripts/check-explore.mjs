@@ -52,6 +52,8 @@ const cases = [
   ["pt-BR", "bom jesus", "Qual deles?"],
   ["en-US", "rome italy", "National capital"],
   ["en-US", "cusco", "State or province"],
+  ["pt-BR", "ddd 71 é de onde", "DDD 71"],
+  ["pt-BR", "paises da america do sul", "use as planilhas"],
   ["en-US", "Japan", "Country or territory"],
   ["en-US", "Czechia", "Czechia · Tchéquia"],
   ["en-US", "time in Tokyo", "Japan · capital Tokyo"],

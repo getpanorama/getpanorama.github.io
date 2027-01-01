@@ -177,8 +177,11 @@ for (const country of countries) {
   // The page is English; in Portuguese mode the answer says so, or a screen reader reads it with an English voice.
   const tongue = () => { for (const element of [input, hint, others, result, document.querySelector<HTMLElement>(".explore .footer")]) if (element) element.lang = pt ? "pt-BR" : "en"; };
 
-  function render(title: string, subtitle: Node | string, rows: Row[]) {
+  function render(title: string, subtitle: Node | string, given: Row[]) {
     tongue();
+    // What the question asked ("moeda da argentina", "fuso de manaus") goes first, marked, so the answer is not far down.
+    const rank = (label: string) => { const index = focus.indexOf(label); return index < 0 ? focus.length : index; };
+    const rows = focus.length ? [...given].sort((a, b) => rank(a[0]) - rank(b[0])) : given;
     const heading = document.createElement("h2");
     heading.textContent = t(title);
     const sub = document.createElement("p");
@@ -198,6 +201,7 @@ for (const country of countries) {
         small.textContent = source;
         dd.append(small);
       }
+      if (focus.includes(label)) { dt.classList.add("asked"); dd.classList.add("asked"); }
       dl.append(dt, dd);
     }
     // A credit line to copy, from the sources of the rows shown.
@@ -325,6 +329,7 @@ for (const country of countries) {
       ["Neighbors", links(neighbours) ?? (facts?.neighbours?.length === 0 ? t("None") : null), neighbourSource],
       ["Also borders", links(abroad), "Natural Earth"],
       ["Coast", facts?.coastal === null || facts?.coastal === undefined ? null : t(facts.coastal ? "Yes" : "No"), "Natural Earth"],
+      ...(askedAreaCode && brazil ? [[`DDD ${askedAreaCode}`, await askedCodeLine(askedAreaCode, division.isoCode!), "Anatel"] as Row] : []),
       ["Area codes (DDD)", areaCodes?.length ? areaCodes.join(", ") : null, "Anatel"],
       ["Largest places", topPlaces.length ? links(topPlaces.map((place) => ({ text: `${place.name} (${number(place.population!)})`, id: `place:${division.countryCode}:${place.sourceId}` }))) : null, pt ? "GeoNames; ano varia, não é censo" : "GeoNames; year varies, not a census"],
       ["Biomes", biomes?.length ? biomes.join(", ") : null, pt ? "Panorama, a partir do mapa do IBGE de 2019" : "Panorama, from IBGE's 2019 map"],
@@ -643,6 +648,17 @@ for (const country of countries) {
     return (ranked.length ? ranked : loose).sort((x, y) => x.rank - y.rank);
   }
 
+  // "ddd 71": how much of the state the code covers, as a line of its own at the top.
+  async function askedCodeLine(code: string, isoCode: string) {
+    const { getStatesByAreaCode } = await areaCodesModule();
+    const states = getStatesByAreaCode(code);
+    const here = states.find((state) => state.isoCode === isoCode);
+    if (!here) return null;
+    const others = states.filter((state) => state !== here).map((state) => state.name);
+    const count = pt ? `${number(here.municipalities)} ${here.municipalities === 1 ? "município" : "municípios"} deste estado` : `${number(here.municipalities)} ${here.municipalities === 1 ? "municipality" : "municipalities"} of this state`;
+    return `${count}${others.length ? (pt ? `; também em ${others.join(", ")}` : `; also in ${others.join(", ")}`) : ""}. ${pt ? "Os dados não dizem quais cidades." : "The data does not say which cities."}`;
+  }
+
   // "61" or "(21) 99999-0000": the states that area code covers (61 is the Federal District and part of Goiás).
   async function areaCodeHits(query: string): Promise<Ranked[]> {
     const { getStatesByAreaCode } = await areaCodesModule();
@@ -680,9 +696,26 @@ for (const country of countries) {
   // "cidade de São Paulo", "São Paulo cidade": the person says which one they mean.
   let wants: "place" | "division" | "region" | undefined;
   let askLargest = false;
+  let focus: string[] = [];
+  let askedAreaCode: string | undefined;
+  const focusWords: [RegExp, string[]][] = [
+    [/\b(?:capital|capitais)\b/, ["Capital"]],
+    [/\b(?:populacao|habitantes|population|pessoas|people)\b/, ["Population"]],
+    [/\b(?:moeda|moedas|currency|currencies)\b/, ["Currency"]],
+    [/\b(?:idioma|idiomas|lingua|linguas|language|languages|fala|falam|speak)\b/, ["Official languages"]],
+    [/\b(?:fuso|fusos|horario|hora|horas|time|timezone)\b/, ["Local time now", "Time zones", "Time zone"]],
+    [/\b(?:vizinhos|fronteira|fronteiras|neighbors|neighbours|bordering|borders)\b/, ["Neighbors"]],
+    [/\b(?:area|tamanho|size)\b/, ["Area"]],
+    [/\bddds?\b/, ["Area codes (DDD)", "Area codes in the state"]],
+    [/\b(?:maior|maiores|largest|biggest) cidades?|\bcities\b|\bcidades\b/, ["Largest places"]],
+    [/\b(?:bioma|biomas|biome|biomes)\b/, ["Biomes"]],
+    [/\b(?:calling|dialing|ddi)\b/, ["Calling code"]],
+    [/\b(?:mao|dirige|drive|driving)\b/, ["Driving side"]],
+  ];
   const question = (text: string) => {
     wants = undefined;
     let bare = fold(text).replace(/[?!.]+$/, "").trim();
+    focus = focusWords.filter(([pattern]) => pattern.test(bare)).flatMap(([, labels]) => labels);
     askLargest = /^(?:(?:a|as) )?(?:maior|maiores) cidades?|^(?:the )?(?:largest|biggest) (?:city|cities)|^cidades|^cities/.test(bare);
     bare = bare.replace(/ (?:hoje|agora|atual|today|now)$/, "");
     // Whole questions: the words around the name go ("qual a capital da australia", "campinas fica em que estado",
@@ -853,6 +886,8 @@ for (const country of countries) {
     // area code must not open Brazil or Austria. "US-06" still reaches the ordinary search.
     const number = /^\s*(?:ddd\s*)?\(?(\d{1,3})\)?\s*$/i.exec(fold(query));
     const byAreaCode = /\d/.test(query) ? await areaCodeHits(number ? number[1] : query) : [];
+    askedAreaCode = byAreaCode.length && number ? number[1] : undefined;
+    if (askedAreaCode) focus = [`DDD ${askedAreaCode}`, ...focus];
     if (number && !byAreaCode.length) {
       token++;
       others.hidden = true;
@@ -882,6 +917,16 @@ for (const country of countries) {
         sheet.href = data.places;
         sheet.textContent = pt ? "na planilha de lugares" : "the places spreadsheet";
         tongue();
+        // "paises da america do sul", "quantos estados tem o brasil", "largest country": lists and rankings are what the
+        // spreadsheets are for; this box opens one thing at a time.
+        if (/^(?:paises|países|countries|quantos|quantas|how many|lista|list|(?:qual )?(?:o|a) (?:maior|menor)|(?:the )?(?:largest|biggest|smallest) (?:country|countries|state|states))\b/.test(fold(typedQuery))) {
+          const sheets = document.createElement("a");
+          sheets.href = "/docs/start/sheets/";
+          sheets.textContent = pt ? "as planilhas" : "the spreadsheets";
+          empty.append(pt ? "Esta busca abre um país, estado ou cidade por vez. Para listas, contagens e rankings, use " : "This box opens one country, state or city at a time. For lists, counts and rankings, use ", sheets, pt ? ", que abrem no Excel ou no Google Sheets." : ", which open in Excel or Google Sheets.");
+          result.replaceChildren(empty);
+          return;
+        }
         const near = await nearNames(query);
         if (near.length) {
           empty.append(pt ? "Você quis dizer " : "Did you mean ", ...near.flatMap((item, index) => [index ? (index === near.length - 1 ? (pt ? " ou " : " or ") : ", ") : "", link(item.text, item.id)]), "? ");
@@ -917,6 +962,8 @@ for (const country of countries) {
       event.preventDefault();
       others.hidden = true;
       hint.hidden = true;
+      // A choice in "Which one?" answers the same question; any other link starts a new one.
+      if (!anchor.closest(".choices")) { focus = []; askedAreaCode = undefined; }
       show(anchor.dataset.id);
       result.scrollIntoView({ block: "nearest" });
     } else if (anchor.dataset.q) {
@@ -966,6 +1013,8 @@ for (const country of countries) {
   .hint, .others, .footer, :global(.explore .sub) { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
   /* On this page the box below is the search: the header's documentation search would be a second, different one. */
   :global(header site-search) { display: none; }
+  :global(.explore dt.asked), :global(.explore dd.asked) { font-weight: 600; }
+  :global(.explore dt.asked) { color: var(--sl-color-accent-high); }
   :global(.explore .cite) { color: var(--sl-color-gray-3); font-size: var(--sl-text-xs); margin-top: 1rem; user-select: all; }
   .hint, .others { margin-top: 0.6rem; }
   #explore-result { margin-top: 1.5rem; min-height: 4rem; }
