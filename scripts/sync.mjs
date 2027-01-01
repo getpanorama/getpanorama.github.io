@@ -270,13 +270,15 @@ for (const section of dictionary.split(/^### /m).slice(1)) {
 }
 const undocumented = shipped.filter((name) => !documented.has(name));
 if (undocumented.length) throw new Error(`docs/start/columns.md has no section for ${undocumented.join(", ")}.`);
-// The home page's table states counts by hand ("172,581 places"): keep them those of the release.
+// The home page's table states counts by hand, in Portuguese ("172.581 lugares"): keep them those of the release.
 {
   const home = join(root, "src/content/docs/index.mdx");
   const cityCounts = (await readJson("datasets/geography/global-cities/manifest.json")).counts;
+  const count = (value) => value.toLocaleString("pt-BR");
   const before = await readFile(home, "utf8");
-  const after = before.replace(/\| [\d,]+ places, [\d,]+ states \|/, `| ${cityCounts.places.toLocaleString("en-US")} places, ${cityCounts.administrativeDivisions.toLocaleString("en-US")} states |`);
-  if (after === before && !before.includes(`${cityCounts.places.toLocaleString("en-US")} places`)) throw new Error("index.mdx has no \"N places, N states\" row; update scripts/sync.mjs.");
+  const row = `| ${count(cityCounts.places)} cidades e lugares, ${count(cityCounts.administrativeDivisions)} estados e províncias |`;
+  const after = before.replace(/\| [\d.]+ cidades e lugares, [\d.]+ estados e províncias \|/, row);
+  if (after === before && !before.includes(row)) throw new Error("index.mdx has no \"N cidades e lugares, N estados e províncias\" row; update scripts/sync.mjs.");
   if (after !== before) await writeFile(home, after);
 }
 console.log(`Synced ${Object.keys(pages).length} documents, ${datasets.length} datasets and the trends from ${tag}.`);
