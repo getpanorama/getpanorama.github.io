@@ -52,12 +52,14 @@ npm install @getpanorama/data
 ```
 
 ```ts
-import { loadAdministrativeDivisions } from
-  "@getpanorama/data/global/divisions/load";
+import { getStates, getCities, getRate } from "@getpanorama/data";
 
-const estados = await loadAdministrativeDivisions("BR");
-estados.length; // 27
+await getStates("BR");                  // 27, com sigla, capital e região
+await getCities("BR", { state: "SP" }); // das maiores para as menores
+await getRate("USD");                   // reais por dólar, com a data
 ```
+
+Exemplos por nível: [snippets](/docs/snippets/).
 
 A documentação completa está em inglês: [comece aqui](/docs/start/).
 
