@@ -1,57 +1,64 @@
 ---
-title: "Panorama: reference data you can cite"
-description: Reference data you can cite. Countries, cities, time zones, exchange rates and weekly trends for JavaScript and TypeScript, offline, typed and sourced.
+title: "Panorama: dados do Brasil e do mundo, prontos para citar"
+description: Estados, cidades, DDD e o dólar do Banco Central, e todos os países do mundo, com fonte e data. Em planilha, no código ou no seu assistente de IA.
 template: splash
 editUrl: false
 hero:
   title: The world fits.
-  tagline: Countries, states, cities and exchange rates. Look them up, download spreadsheets, or use them in code.
+  tagline: Dados de referência do Brasil e de todos os países, prontos para usar e citar. Estados, cidades, DDD, o dólar do Banco Central e 250 países, com fonte e data.
   actions:
-    - text: Look up a country, city, area code or exchange rate
+    - text: Consultar um estado, cidade, DDD ou cotação
       link: /explore/
       variant: primary
-    - text: Get started
-      link: /docs/start/
-      variant: secondary
-    - text: Spreadsheets (CSV)
+    - text: Baixar planilhas
       link: /docs/start/sheets/
+      variant: secondary
+    - text: Usar no código
+      link: /docs/start/js/
       variant: secondary
 ---
 
 import ThisWeek from "../../components/ThisWeek.astro";
 
-## Pick your path
+## O que dá para fazer
 
-- [Spreadsheets](/docs/start/sheets/): CSV files for Excel and Google Sheets, no code.
-- [JavaScript and TypeScript](/docs/start/js/): a state and city select, exchange rates, country names.
-- [AI assistants](/docs/start/ai/): Claude, Cursor and others.
-- [Python and other languages](/docs/start/python/)
+- **Formulário de estado e cidade:** os 27 estados com sigla, capital e região; as cidades de cada um, das maiores para as menores.
+- **Dólar, euro e mais 8 moedas em reais:** a cotação PTAX do Banco Central, com a data do boletim.
+- **DDD de um telefone:** de que estado é um número, e os DDDs de cada estado.
+- **Todos os países:** capital, moeda, código de telefone, fuso horário, população e nome em 104 línguas; estados, províncias e cidades de cada um.
+- **De onde vem cada número:** todo dado diz a fonte, a data e a licença. Dá para citar numa matéria, num trabalho ou num relatório.
 
-## What's inside
+## No seu assistente de IA
 
-| Data | In the package |
+Claude, Cursor e outros assistentes consultam o Panorama e respondem com fonte e data, em vez de inventar. [Como instalar](/docs/start/ai/).
+
+## O que tem dentro
+
+| Dado | Onde |
 |---|---|
-| 250 countries and territories | `global/countries` |
-| Names in 104 languages | `global/names` |
-| Capitals, population, neighbors | `global/facts` |
-| 172,581 places, 3,803 states | `global/cities/load` |
-| Dollar, euro and 8 more, in reais | `economics/ptax` |
-| Brazilian area codes and biomes | `brazil/area-codes`, `brazil/biomes` |
-| 1,338 European regions | `europe` |
+| 27 estados: sigla, capital, região, população | planilha, código |
+| Dólar, euro e mais 8 moedas, em reais | planilha, código |
+| DDDs e biomas por estado | planilha, código |
+| 250 países e territórios, nomes em 104 línguas | planilha, código |
+| 172.581 cidades e lugares, 3.803 estados e províncias | planilha, código |
+| 1.338 regiões da Europa | planilha, código |
 
-All of it is also in [spreadsheets](/docs/start/sheets/). Works offline, no API key. Every dataset says where it came from. Code under Apache-2.0; data free to use with credit ([licenses](/docs/trust/licenses/)).
+Funciona offline, sem chave de API. Código sob Apache-2.0; os dados podem ser usados, inclusive comercialmente, com crédito à fonte ([licenças](/docs/trust/licenses/)).
 
-## For developers
+## Para quem programa
 
 ```sh
 npm install @getpanorama/data
 ```
 
 ```ts
-import { getCountry } from
-  "@getpanorama/data/global/countries";
+import { loadAdministrativeDivisions } from
+  "@getpanorama/data/global/divisions/load";
 
-getCountry("JP")?.capital; // "Tokyo"
+const estados = await loadAdministrativeDivisions("BR");
+estados.length; // 27
 ```
+
+A documentação completa está em inglês: [comece aqui](/docs/start/).
 
 <ThisWeek />
