@@ -34,6 +34,8 @@ jobs:
       # The Explore page runs the package itself: use the release npm serves now, not the version in the lockfile.
       - run: npm install --no-save --no-audit --no-fund @getpanorama/data@latest
       - run: npm run build
+      # The Explore page answers real questions before it goes live (the runner has Chrome installed).
+      - run: npm run check:explore
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
