@@ -190,6 +190,47 @@ One row per state, province or region (3,803). From `gentilico` to `id_wikidata`
 
 Biomes were compiled by hand from the official 2019 biome map. Limits: `capital` is empty for 171 rows; population years vary; and a place GeoNames puts in the wrong time zone adds it to `fusos_horarios` (Mato Grosso's `America/Sao_Paulo` comes from 2 of its 158 places).
 
+### estados-do-brasil.csv
+
+Brazil's 27 states, one row each, by abbreviation: the same facts as the Brazilian rows of `estados-e-provincias.csv`, without the filter and the technical columns.
+
+- **`sigla_uf`**: State abbreviation\
+  Example: BA
+- **`nome`**: State name\
+  Example: Bahia
+- **`codigo_uf`**: State number IBGE uses: join IBGE tables on it\
+  Example: 29
+- **`codigo_iso_3166_2`**: ISO code\
+  Example: BR-BA
+- **`regiao`**: Region\
+  Example: Nordeste
+- **`capital`**: Capital, in Portuguese\
+  Example: Salvador
+- **`ddds`**: Area codes used in the state\
+  Example: 71, 73, 74, 75, 77
+- **`quantidade_de_ddds`**: How many\
+  Example: 5
+- **`biomas`**: Biomes, alphabetical, not by area\
+  Example: Caatinga, Cerrado, Mata Atlântica
+- **`gentilico`**: Demonym\
+  Example: baiano
+- **`estados_vizinhos`**: Neighboring states\
+  Example: Alagoas, Espírito Santo, Goiás, …
+- **`litoraneo`**: `sim` if it has a coast\
+  Example: sim
+- **`area_km2`**: Area in km², from Wikidata; can differ from IBGE's current figure\
+  Example: 565733
+- **`populacao_wikidata`**: Population, Wikidata's latest figure (mostly IBGE's 2022 census)\
+  Example: 14141626
+- **`ano_da_populacao_wikidata`**: Year of that figure\
+  Example: 2022
+- **`fusos_horarios`**: Time zones, most used first\
+  Example: America/Bahia
+- **`codigo_geonames`**: GeoNames code, to join the places file\
+  Example: BR.05
+- **`id_wikidata`**: Wikidata item\
+  Example: Q40430
+
 ### lugares-povoados-do-mundo.csv
 
 One row per place (172,388): cities and towns over 1,000 people, state and district capitals, and their neighborhoods. A municipality can have several rows.
