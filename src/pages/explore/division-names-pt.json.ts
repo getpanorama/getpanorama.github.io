@@ -9,7 +9,7 @@ import { countries, getCountry } from "@getpanorama/data/global/countries";
 const fold = (text: string) => text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’\-]/g, " ").replace(/\s+/g, " ").trim();
 
 export async function GET() {
-  const divisions: [string, string][] = [];
+  const divisions: ([string, string] | [string, string, 1])[] = [];
   const places: [string, string, string, string][] = []; // Portuguese name, place, the name the data uses, state
   // Local names of those capitals in a few common languages ("München", "Milano", "Sevilla"), same shape: found, not shown.
   const local: [string, string, string, string][] = [];
@@ -18,7 +18,12 @@ export async function GET() {
   for (const division of administrativeDivisions) {
     if (division.countryCode === "BR") continue;
     const name = await getDivisionName(division.code, "pt-BR");
-    if (name && fold(name) !== fold(division.name)) divisions.push([name, division.code]);
+    // The third field marks a name English writes the same way ("Cusco"): it finds the state without making the page Portuguese.
+    if (name && fold(name) !== fold(division.name)) {
+      // English writes it the same way as the state's name or its capital's ("Cusco").
+      const english = [await getDivisionName(division.code, "en"), await getDivisionCapitalName(division.code, "en")];
+      divisions.push(english.some((label) => label && fold(label) === fold(name)) ? [name, division.code, 1] : [name, division.code]);
+    }
     const inside = (await loadCities(division.countryCode)).filter((place) => place.administrativeCodes.level1 === division.admin1Code && place.featureCode !== "PPLX");
     const biggest = inside.reduce<(typeof inside)[number] | undefined>((best, place) => (place.population ?? 0) > (best?.population ?? 0) ? place : best, undefined);
     if (biggest && (biggest.population ?? 0) >= 100_000 && [fold(division.name), `${fold(division.name)} city`].includes(fold(biggest.name))) namesakes.push([division.code, `place:${division.countryCode}:${biggest.sourceId}`, biggest.name]);

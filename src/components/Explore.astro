@@ -114,7 +114,7 @@ for (const country of countries) {
   const ptaxModule = () => import("@getpanorama/data/economics/ptax");
   // Every state and province in the world (about 100 KB gzipped): only when no country or Brazilian state is an exact match.
   let worldDivisions: Promise<typeof import("@getpanorama/data/global/divisions")> | undefined;
-  let divisionNamesPt: Promise<{ divisions: [string, string][]; places: [string, string, string, string][]; local: [string, string, string, string][]; namesakes: [string, string, string][]; big: [string, string][] }> | undefined;
+  let divisionNamesPt: Promise<{ divisions: ([string, string] | [string, string, 1])[]; places: [string, string, string, string][]; local: [string, string, string, string][]; namesakes: [string, string, string][]; big: [string, string][] }> | undefined;
 
   // Brazil's five official regions, and each state's IANA time zones (most follow Brasília; Pernambuco includes Fernando de
   // Noronha, Amazonas its western strip). Fixed lists: loading the towns file only for this row cost 190 KB per state.
@@ -275,7 +275,7 @@ for (const country of countries) {
       ["Calling code", list([...country.callingCodes]), "GeoNames"],
       ["Time zones", offsets(country.timeZones), "IANA"],
       ["Local time now", localTime(country.timeZones) ?? (data.capitalPlaces[iso2] ? `${localTime([data.capitalPlaces[iso2][2]])} (${capitals[0] ?? data.capitalPlaces[iso2][1]})` : null), pt ? "relógio deste aparelho" : "this device's clock"],
-      ["Neighbors", links(neighbours) ?? (country.neighbourCodes.length === 0 ? t("None by land") : null), "GeoNames"],
+      ["Neighbors", links(neighbours) ?? (country.neighbourCodes.length === 0 ? t("None by land") : null), pt ? "GeoNames; pode incluir vizinhos pelo mar" : "GeoNames; may include neighbors across the sea"],
       ["Driving side", facts?.drivingSide ? t(facts.drivingSide === "left" ? "Left" : "Right") : null, "Wikidata"],
       ["Highest point", highest ? `${highest}${elevation ? `, ${number(elevation)} m` : ""}` : null, "Wikidata"],
       ["UN region", conventions?.region ? [conventions.subregion, conventions.region].filter(Boolean).map((region) => regionName(region!.code, region!.name)).join(", ") : null, "Unicode CLDR"],
@@ -302,7 +302,7 @@ for (const country of countries) {
     const [capital, areaCodes, biomes, topPlaces] = await Promise.all([
       names.getDivisionCapitalName(code, brazil || pt ? "pt-BR" : "en"),
       brazil ? areaCodesModule().then((module) => module.getAreaCodesByState(division.isoCode!).map((row) => row.areaCode)) : undefined,
-      brazil ? biomesModule().then((module) => module.getBiomesByState(division.isoCode!).map((biome) => `${biome.name}${biome.names.en && biome.names.en !== biome.name ? ` (${biome.names.en})` : ""}`)) : undefined,
+      brazil ? biomesModule().then((module) => module.getBiomesByState(division.isoCode!).map((biome) => pt || !biome.names.en ? biome.name : `${biome.names.en} (${biome.name})`)) : undefined,
       largest,
     ]);
     if (current !== token) return;
@@ -393,15 +393,47 @@ for (const country of countries) {
     ]);
   }
 
+  // A currency question the data cannot answer, said plainly instead of "nothing found": a currency PTAX does not have,
+  // a date that does not exist, or one outside the year of history.
+  function rateTrouble(folded: string): string | undefined {
+    const codes = data.rates.map((rate) => rate.code).join(", ");
+    if (/\b(?:peso|pesos|yuan|renminbi|rupia|rupee|rublo|ruble|won|lira|bitcoin|btc|dolar turismo|guarani|boliviano|sol)\b/.test(folded)) {
+      return pt ? `O Panorama só tem as cotações PTAX do Banco Central para 10 moedas: ${codes}.` : `Panorama has the Central Bank's PTAX rates for 10 currencies only: ${codes}.`;
+    }
+    const words = folded.replace(/\d[\d/.-]*/g, " ").replace(/\b(?:em|no|na|de|do|da|on|in|at)\b/g, " ").replace(/\s+/g, " ").trim();
+    if (!currencyOf.has(words)) return undefined;
+    const year = /^\D*\b(\d{4})\D*$/.exec(folded);
+    const date = /(\d{1,2})\/(\d{1,2})\/(\d{4})|(\d{4})-(\d{2})-(\d{2})/.exec(folded);
+    if (date) return pt ? `${date[0]} não é uma data que existe. Use dia/mês/ano, como 15/03/2026.` : `${date[0]} is not a real date. Use day/month/year, such as 15/03/2026.`;
+    if (year) return pt ? `Só há cotações dos últimos 12 meses nesta versão. Para ${year[1]}, veja o site do Banco Central.` : `This version has the last 12 months of rates only. For ${year[1]}, see the Central Bank's site.`;
+    return undefined;
+  }
+  // "2.500,00", "1,5", "1000": a Brazilian number; "2,500.00" with both, the last mark is the decimal one.
+  function amountOf(text: string): number {
+    const both = text.includes(",") && text.includes(".");
+    const decimal = both ? (text.lastIndexOf(",") > text.lastIndexOf(".") ? "," : ".") : text.includes(",") ? "," : /\.\d{3}(?:\D|$)/.test(text) ? "none" : ".";
+    const plain = decimal === "," ? text.replace(/\./g, "").replace(",", ".") : decimal === "." ? text.replace(/,/g, "") : text.replace(/\./g, "");
+    return Number(plain);
+  }
+
   // "100 dólares em reais", "quanto vale 50 euros": an amount at the latest PTAX closing.
-  function amountQuery(folded: string): { value: number; code: string } | undefined {
-    const match = /^(?:quanto (?:vale|valem|e|sao|da|dao) |how much (?:is|are) |converter |convert )?(\d+(?:[.,]\d+)?) (.+?)(?: (?:em|para|pra|in|to) (?:reais|real|brl))?$/.exec(folded.replace(/[?!]+$/, "").trim());
+  function amountQuery(folded: string): { value: number; code: string; toReais: boolean } | undefined {
+    const text = folded.replace(/[?!]+$/, "").replace(/^r\$\s*/, "").trim();
+    const prefix = "(?:quanto (?:vale|valem|e|sao|da|dao) |how much (?:is|are) |converter |convert )?";
+    // "1000 reais em dólar", "R$ 100 em euro": reais into a currency.
+    const back = new RegExp(`^${prefix}(\\d[\\d.,]*) ?(?:reais|real|brl)? (?:em|para|pra|in|to) (.+)$`).exec(text);
+    if (back && /reais|real|brl|^r\$/.test(folded.replace(/^(?:quanto \S+ |how much \S+ |convert\S* )/, "")) ) {
+      const code = currencyOf.get(back[2]) ?? currencyOf.get(back[2].replace(/s$/, ""));
+      const value = amountOf(back[1]);
+      if (code && Number.isFinite(value)) return { value, code, toReais: false };
+    }
+    const match = new RegExp(`^${prefix}(\\d[\\d.,]*) (.+?)(?: (?:em|para|pra|in|to) (?:reais|real|brl))?$`).exec(text);
     if (!match) return undefined;
     const code = currencyOf.get(match[2]) ?? currencyOf.get(match[2].replace(/s$/, ""));
-    const value = Number(match[1].replace(",", "."));
-    return code && Number.isFinite(value) ? { value, code } : undefined;
+    const value = amountOf(match[1]);
+    return code && Number.isFinite(value) ? { value, code, toReais: true } : undefined;
   }
-  function showAmount(value: number, code: string) {
+  function showAmount(value: number, code: string, toReais = true) {
     token++;
     const rate = data.rates.find((item) => item.code === code);
     if (!rate) return;
@@ -412,7 +444,8 @@ for (const country of countries) {
     source.textContent = "Banco Central PTAX";
     const subtitle = document.createElement("span");
     subtitle.append(pt ? `Na taxa de venda de ${day(rate.date)} (${reais(rate.sell)} por unidade), o último fechamento desta versão, não necessariamente o de hoje. ` : `At the selling rate of ${day(rate.date)} (${reais(rate.sell)} per unit), this version's latest closing, not necessarily today's. `, source, ".");
-    render(`${value.toLocaleString(pt ? "pt-BR" : "en-US")} ${code} = ${money(value * rate.sell)}`, subtitle, [
+    const foreign = (amount: number) => `${amount.toLocaleString(pt ? "pt-BR" : "en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${code}`;
+    render(toReais ? `${value.toLocaleString(pt ? "pt-BR" : "en-US")} ${code} = ${money(value * rate.sell)}` : `${money(value)} = ${foreign(value / rate.sell)}`, subtitle, [
       [pt ? "Moeda" : "Currency", `${name} (${code})`, "PTAX"],
     ]);
   }
@@ -526,7 +559,8 @@ for (const country of countries) {
       // The capital as the data writes it: a question ("time in tokyo") reaches here folded.
       const names = [...await (await namesModule()).getCountryCapitalNames(capitalOf, locale()), ...await (await namesModule()).getCountryCapitalNames(capitalOf, "en")];
       const capital = names.find((name) => fold(name) === folded) ?? query.trim();
-      ranked.push({ hit: { kind: "country", code: capitalOf, name: country.name, flag: country.flagEmoji, capital }, rank: 0 });
+      // A name with "city" in it ("Mexico City", "Cidade do Panamá") is the city; a bare capital name ("Londres") asks.
+      ranked.push({ hit: { kind: "country", code: capitalOf, name: country.name, flag: country.flagEmoji, capital }, rank: /\b(?:city|cidade)\b/.test(folded) ? 1 : 0 });
       // And the city itself: a population or a clock asked of "Londres" is the city's, not the country's.
       const seat = data.capitalPlaces[capitalOf];
       if (seat) ranked.push({ hit: { kind: "place", code: seat[0], name: capital, country: country.name, flag: country.flagEmoji }, rank: 0 });
@@ -538,12 +572,14 @@ for (const country of countries) {
     if (folded.length >= 3 && !exactCountry) {
       const { searchCities } = await citiesModule();
       const statesByAdmin = new Map(states.map((state) => [state.code.split(".")[1], state.name]));
-      let exactPlace = false;
+      let largestExact: number | undefined;
       for (const place of (await searchCities("BR", query)).slice(0, 8)) {
         const name = fold(place.name);
-        // Several towns share a name ("campinas", "bom jesus"): the largest one is the match, the others come under "Also".
-        const value = name === folded ? (exactPlace ? 1 : 0) : name.startsWith(folded) ? 1 : name.split(" ").some((word) => word.startsWith(folded)) ? 2 : 9;
-        if (value === 0) exactPlace = true;
+        // Several towns share a name. One far larger than the rest is the match ("campinas" is Campinas, SP, and the
+        // others come under "Also"); towns of similar size tie and the page asks ("bom jesus").
+        const similar = largestExact !== undefined && (place.population ?? 0) * 5 >= largestExact;
+        const value = name === folded ? (largestExact === undefined || similar ? 0 : 1) : name.startsWith(folded) ? 1 : name.split(" ").some((word) => word.startsWith(folded)) ? 2 : 9;
+        if (name === folded && largestExact === undefined) largestExact = place.population ?? 0;
         if (value < 9) ranked.push({ hit: { kind: "place", code: `place:BR:${place.sourceId}`, name: place.name, country: statesByAdmin.get(place.administrativeCodes.level1) ?? (pt ? "Brasil" : "Brazil"), flag: flagOf("BR") }, rank: value });
       }
     }
@@ -562,17 +598,18 @@ for (const country of countries) {
       // A name the data itself uses ("Lagos", Nigeria's state and city) keeps the page's language, even where it is also
       // the Portuguese name of somewhere else (South Sudan's Lakes state).
       const dataExact = searchAdministrativeDivisions(query).some((division) => fold(division.name) === folded) || big.some(([name]) => fold(name) === folded);
-      for (const [name, code] of namesPt) {
+      for (const [name, code, english] of namesPt) {
         const value = rank([name], []);
         const countryCode = code.split(".")[0];
-        if (value === 0 && !dataExact) pt = true; // a name only Portuguese uses, like "Alemanha"
+        if (value === 0 && !dataExact && !english) pt = true; // a name only Portuguese uses, like "Alemanha"
         if (value < 9) ranked.push({ hit: { kind: "division", code, name: pt ? name : getAdministrativeDivision(code)?.name ?? name, country: getCountry(countryCode, { locale: locale() })?.name ?? countryCode, flag: flagOf(countryCode) }, rank: value });
       }
       const ptNameOf = new Map(namesPt.map(([name, code]) => [code, name]));
       // "Munique", "Nápoles": a state capital abroad by its Portuguese name opens the city.
+      const englishToo = namesPt.some(([name, , english]) => english && fold(name) === folded);
       for (const [name, code, local, divisionCode] of placesPt) {
         if (fold(name) !== folded) continue;
-        pt = true;
+        if (!dataExact && !englishToo) pt = true;
         const countryCode = code.split(":")[1];
         ranked.push({ hit: { kind: "place", code, name: pt ? name : local, country: ptNameOf.get(divisionCode) ?? getAdministrativeDivision(divisionCode)?.name ?? countryCode, flag: flagOf(countryCode) }, rank: 0 });
       }
@@ -639,28 +676,66 @@ for (const country of countries) {
     "maior cidade", "maiores cidades", "cidades", "fuso horario", "fusos horarios", "capital city", "time zone", "time zones", "neighbors of", "neighbours of", "largest city", "cities in", "cities of",
     "capital", "capitais", "populacao", "habitantes", "moeda", "idioma", "idiomas", "lingua", "fuso", "fusos", "bandeira", "area", "ddd", "bioma", "biomas", "estados", "cotacao", "cambio",
     "valor", "preco", "population", "currency", "language", "languages", "flag", "states", "price", "rate", "neighbors", "neighbours"];
-  const leading = new RegExp(`^(?:(?:qual|quais) (?:e|sao) (?:a|o|as|os) )?(?:${topics.join("|")})(?: (?:da|do|de|das|dos|of|in|the|of the|o|a|os|as|em|no|na))*(?: (?:o|a|os|as|the))? `);
+  const leading = new RegExp(`^(?:(?:qual|quais)(?: (?:e|sao))? (?:a|o|as|os) )?(?:${topics.join("|")})(?: (?:da|do|de|das|dos|of|in|the|of the|o|a|os|as|em|no|na))*(?: (?:o|a|os|as|the))? `);
   // "cidade de São Paulo", "São Paulo cidade": the person says which one they mean.
-  let wants: "place" | "division" | undefined;
+  let wants: "place" | "division" | "region" | undefined;
   let askLargest = false;
   const question = (text: string) => {
     wants = undefined;
     let bare = fold(text).replace(/[?!.]+$/, "").trim();
     askLargest = /^(?:(?:a|as) )?(?:maior|maiores) cidades?|^(?:the )?(?:largest|biggest) (?:city|cities)|^cidades|^cities/.test(bare);
     bare = bare.replace(/ (?:hoje|agora|atual|today|now)$/, "");
+    // Whole questions: the words around the name go ("qual a capital da australia", "campinas fica em que estado",
+    // "what language do they speak in switzerland", "thailand currency", "ddd 71 é de onde").
+    bare = bare
+      .replace(/^(?:em )?(?:que|qual) estado (?:fica|e|esta) /, "")
+      .replace(/^(?:qual|quais|what|which)(?: (?:e|eh|sao|seria|is|are))?(?: (?:a|o|as|os|the))? (?=\S)/, "")
+      .replace(/^(?:quantos habitantes|quantas pessoas|quanta gente)(?: (?:tem|vivem|moram|ha))?(?: (?:em|no|na|nos|nas|o|a|os|as))* /, "populacao de ")
+      .replace(/^(?:what )?(?:language|languages) (?:do they speak|is spoken|are spoken|does \S+ speak) in /, "language of ")
+      .replace(/^(?:que )?(?:lingua|idioma|idiomas) (?:se )?(?:fala|falam)(?: (?:em|no|na|nos|nas))? /, "idioma de ")
+      .replace(/^(?:what )?currency (?:do they use|is used) in /, "currency of ")
+      .replace(/^(?:calling|dialing|country) code (?:for|of) /, "")
+      .replace(/^(?:countries|paises) (?:bordering|que fazem fronteira com) /, "neighbors of ")
+      .replace(/^(?:em )?(?:(?:que|qual) )?estado (?:fica|e|esta) /, "")
+      .replace(/ (?:fica|esta|e) (?:em|no|na) (?:que|qual) (?:estado|pais|lugar)$/, "")
+      .replace(/^(?:de onde e o )?ddd (\d{1,3})(?: (?:e|eh) (?:de onde|de qual estado|de que estado))?$/, "ddd $1")
+      .replace(/ (?:currency|time ?zones?|population|language|languages|flag|neighbors|neighbours|moeda|populacao|bandeira|idioma|vizinhos|fuso horario|fuso)$/, "");
+    if (/ capital$/.test(bare)) { wants = "place"; bare = bare.replace(/ capital$/, ""); }
+    // "capital de minas": the capital of a state or country, whose card names it, not a town called "Minas Novas".
+    else if (/^(?:a )?(?:capital|capitais|capital city) (?:de|do|da|dos|das|of|of the) /.test(bare)) wants = "region";
+    // "Mexico City", "Cidade do México", "Kuwait City": a capital's own name, not "city" asked of "Mexico".
+    if (Object.hasOwn(data.capitals, bare)) return text;
     const city = /^(?:a )?cidade (?:de|do|da) (.+)$|^(.+) (?:cidade|city)$|^(?:city of) (.+)$/.exec(bare);
     const state = /^(?:o )?estado (?:de|do|da) (.+)$|^(.+) (?:estado|state)$|^(?:state of) (.+)$/.exec(bare);
     if (city) { wants = "place"; bare = city[1] ?? city[2] ?? city[3]; }
     else if (state) { wants = "division"; bare = state[1] ?? state[2] ?? state[3]; }
     const stripped = bare.replace(/^(?:(?:que horas sao|que hora e|hora(?: local)?(?: agora)?|horario) (?:em|no|na|nos|nas|de|do|da)|what time is it in|(?:local |current )?time (?:now )?in) /, "").replace(leading, "").trim();
-    return stripped || (wants ? bare : text);
+    return stripped || (bare !== fold(text).replace(/[?!.]+$/, "").trim() || wants ? bare : text);
   };
 
   // "Londres, Reino Unido", "Campinas, SP", "Springfield, US": when the whole query finds nothing, the part after the last
   // comma narrows what the part before it finds, to a country or a Brazilian state.
   async function qualifiedSearch(query: string): Promise<Ranked[]> {
-    const found = await search(query);
-    const comma = query.lastIndexOf(",");
+    const [{ getCountry: countryOfName, searchCountries: countriesNamed }, allStates] = await Promise.all([countriesModule(), brazilStates ??= divisionsModule().then((module) => module.loadAdministrativeDivisions("BR"))]);
+    const isPlaceName = (text: string) => {
+      const folded = fold(text);
+      return Boolean(folded) && (Boolean(countryOfName(text)) || [...countriesNamed(text)].some((country) => [country.name, countryOfName(country.codes.iso2, { locale: "pt-BR" })?.name].some((label) => label && fold(label) === folded))
+        || allStates.some((item) => fold(item.name) === folded || item.isoCode?.slice(3).toLowerCase() === folded));
+    };
+    let comma = query.lastIndexOf(",");
+    // "springfield us", "rome italy": the last word (or two) names a country, as if after a comma.
+    if (comma < 0) {
+      const words = query.trim().split(/\s+/);
+      for (const size of [2, 1]) {
+        if (words.length > size && isPlaceName(words.slice(-size).join(" ")) && !(await search(query)).some((item) => item.rank === 0)) {
+          query = `${words.slice(0, -size).join(" ")}, ${words.slice(-size).join(" ")}`;
+          comma = query.lastIndexOf(",");
+          break;
+        }
+      }
+    }
+    const qualified = comma >= 0 && isPlaceName(query.slice(comma + 1));
+    const found = qualified ? [] : await search(query);
     if (found.length || comma < 0) return found;
     const [name, within] = [query.slice(0, comma), fold(query.slice(comma + 1))];
     if (!within) return search(name);
@@ -687,7 +762,42 @@ for (const country of countries) {
       if (value === 0) exactPlace = true;
       narrowed.push({ hit: { kind: "place", code: `place:${country}:${place.sourceId}`, name: place.name, country: byAdmin.get(place.administrativeCodes.level1 ?? "") ?? getCountry(country, { locale: locale() })?.name ?? country, flag: flagOf(country) }, rank: value });
     }
+    // "Rome, Italy", "Lisbon, Portugal": with the country named, a city of that name is what is meant, before the country
+    // itself or a province that shares the name.
+    if (narrowed.some((item) => item.hit.kind === "place" && item.rank === 0)) {
+      for (const item of narrowed) if (item.hit.kind !== "place" && item.rank === 0) item.rank = 1;
+    }
     return narrowed.sort((x, y) => x.rank - y.rank);
+  }
+
+  // "argentna", "alemanah", "swtizerland": names of countries and Brazilian states one or two letters away, offered as
+  // links, never opened on their own.
+  function editDistance(a: string, b: string) {
+    const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+    for (let i = 1; i <= a.length; i++) {
+      for (let j = 1; j <= b.length; j++) {
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
+    }
+    return d[a.length][b.length];
+  }
+  async function nearNames(query: string): Promise<{ text: string; id: string }[]> {
+    const wanted = fold(query);
+    if (wanted.length < 4) return [];
+    const limit = Math.max(1, Math.floor(wanted.length / 4));
+    const [{ countries: all, getCountry }, states] = await Promise.all([countriesModule(), brazilStates ??= divisionsModule().then((module) => module.loadAdministrativeDivisions("BR"))]);
+    const candidates: { text: string; id: string; gap: number }[] = [];
+    for (const country of all) {
+      const shown = pt ? getCountry(country.codes.iso2, { locale: "pt-BR" })?.name ?? country.name : country.name;
+      const gap = Math.min(...[country.name, getCountry(country.codes.iso2, { locale: "pt-BR" })?.name].filter(Boolean).map((name) => editDistance(fold(name!), wanted)));
+      if (gap <= limit) candidates.push({ text: shown, id: country.codes.iso2, gap });
+    }
+    for (const state of states) {
+      const gap = editDistance(fold(state.name), wanted);
+      if (gap <= limit) candidates.push({ text: state.name, id: state.code, gap });
+    }
+    return candidates.sort((a, b) => a.gap - b.gap).slice(0, 3).map(({ text, id }) => ({ text, id }));
   }
 
   let typed = 0;
@@ -700,7 +810,7 @@ for (const country of countries) {
     if (amount) {
       others.hidden = true;
       if (push) history.replaceState({ q: typedQuery }, "", `?q=${encodeURIComponent(typedQuery)}`);
-      showAmount(amount.value, amount.code);
+      showAmount(amount.value, amount.code, amount.toReais);
       return;
     }
     // "euro ontem", "dólar yesterday": yesterday on this device's calendar, as a date.
@@ -713,20 +823,53 @@ for (const country of countries) {
       showRateOn(onDate.code, onDate.date);
       return;
     }
+    // One currency named ("euro", "libra"): its latest closing, not the whole table.
+    const named = currencyOf.get(fold(query));
+    if (named && rateWords.has(fold(query))) {
+      others.hidden = true;
+      if (push) history.replaceState({ q: typedQuery }, "", `?q=${encodeURIComponent(typedQuery)}`);
+      showRateOn(named, data.rates.find((rate) => rate.code === named)?.date ?? "");
+      return;
+    }
+    const rateProblem = rateTrouble(fold(query));
+    if (rateProblem) {
+      token++;
+      others.hidden = true;
+      if (push) history.replaceState({ q: typedQuery }, "", `?q=${encodeURIComponent(typedQuery)}`);
+      tongue();
+      const empty = document.createElement("p");
+      empty.className = "sub";
+      empty.textContent = rateProblem;
+      result.replaceChildren(empty);
+      return;
+    }
     if (rateWords.has(fold(query))) {
       others.hidden = true;
       if (push) history.replaceState({ q: typedQuery }, "", `?q=${encodeURIComponent(typedQuery)}`);
       showRates();
       return;
     }
-    // Digits are an area code first; "76" (Brazil's UN number) or "US-06" still reach the ordinary search.
-    const byAreaCode = /\d/.test(query) ? await areaCodeHits(query) : [];
+    // Digits are an area code first. A bare number ("76", "ddd 76") is never read as a country's UN number: a mistyped
+    // area code must not open Brazil or Austria. "US-06" still reaches the ordinary search.
+    const number = /^\s*(?:ddd\s*)?\(?(\d{1,3})\)?\s*$/i.exec(fold(query));
+    const byAreaCode = /\d/.test(query) ? await areaCodeHits(number ? number[1] : query) : [];
+    if (number && !byAreaCode.length) {
+      token++;
+      others.hidden = true;
+      if (push) history.replaceState({ q: typedQuery }, "", `?q=${encodeURIComponent(typedQuery)}`);
+      tongue();
+      const empty = document.createElement("p");
+      empty.className = "sub";
+      empty.textContent = pt ? `${number[1]} não é um DDD brasileiro. Os DDDs têm dois dígitos, de 11 a 99, e nem todos existem (não há 20, 23, 25, 26, 29, 30, 36, 39, 40, 50, 52, 56 a 60, 70, 72, 76, 78, 80 e 90).` : `${number[1]} is not a Brazilian area code. Area codes have two digits, 11 to 99, and not all exist.`;
+      result.replaceChildren(empty);
+      return;
+    }
     const ranked = byAreaCode.length ? byAreaCode : await qualifiedSearch(query);
     if (current !== typed) return;
     if (push) history.replaceState({ q: typedQuery }, "", typedQuery ? `?q=${encodeURIComponent(typedQuery)}` : location.pathname);
     const seen = new Set<string>();
     const unique = ranked.filter((item) => !seen.has(item.hit.code) && seen.add(item.hit.code));
-    const chosen = wants ? unique.filter((item) => item.hit.kind === wants) : [];
+    const chosen = wants === "region" ? unique.filter((item) => item.hit.kind !== "place") : wants ? unique.filter((item) => item.hit.kind === wants) : [];
     const hits = chosen.length ? chosen.map((item, index) => ({ ...item, rank: index ? Math.max(item.rank, 1) : 0 })) : unique;
     if (!hits.length) {
       others.hidden = true;
@@ -739,6 +882,10 @@ for (const country of countries) {
         sheet.href = data.places;
         sheet.textContent = pt ? "na planilha de lugares" : "the places spreadsheet";
         tongue();
+        const near = await nearNames(query);
+        if (near.length) {
+          empty.append(pt ? "Você quis dizer " : "Did you mean ", ...near.flatMap((item, index) => [index ? (index === near.length - 1 ? (pt ? " ou " : " or ") : ", ") : "", link(item.text, item.id)]), "? ");
+        }
         empty.append(pt ? "Nada encontrado. Tente um país ou estado em português ou inglês, uma cidade brasileira, uma cidade com o país (Springfield, EUA) ou um código como SP ou US-GA. Todas as cidades também estão " : "Nothing found. Try a country or state in English or Portuguese, a Brazilian city, a city with its country (Springfield, US), or a code like SP or US-GA. Every city is also in ", sheet, pt ? " (arquivo grande, para computador)." : ".");
         result.replaceChildren(empty);
       } else result.replaceChildren();
