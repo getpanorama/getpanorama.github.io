@@ -8,14 +8,18 @@ editUrl: false
 npm install @getpanorama/data
 ```
 
-Import only what you need: a page with countries never loads cities. Everything is typed.
+Import only what you need: a page with countries never loads cities. Everything is typed, and nothing is fetched at run time.
+
+In a bundle (minified and gzipped): countries about 38 KB, one country's states about 7 KB, Brazil's cities about 190 KB, the latest exchange rates under 1 KB. Install size is about 33 MB. [Sizes of every path](/docs/api/).
+
+Code under Apache-2.0; the data is free to use, commercial use included, with credit ([data licenses](/docs/trust/licenses/)).
 
 It is an ES module: in plain Node, use a `.mjs` file or run `npm pkg set type=module`. `require()` works on Node 20.19+ (20.x) or 22.12+.
 
 ```ts
 import { getCountry, searchCountries, getCountriesByCallingCode } from "@getpanorama/data/global/countries";
 
-getCountry("BR")?.capital; // "Brasilia"
+getCountry("BR")?.capital; // "Brasilia", as GeoNames spells it; "Brasília": getCountryCapitalNames("BR", "pt-BR") in global/names
 searchCountries("bra").map((country) => country.codes.iso2); // Brazil first
 getCountriesByCallingCode("+351")[0]?.name; // "Portugal"
 ```
@@ -51,6 +55,8 @@ import { loadCities } from "@getpanorama/data/global/cities/load";
 const cities = await loadCities("BR"); // loaded only when you ask
 ```
 
+Building a state, then city select? [Copy this recipe](/docs/recipes/#state-then-city-a-cascading-select).
+
 ## States of a country
 
 ```ts
@@ -77,7 +83,7 @@ getBiomesByState("MT").map((biome) => biome.name); // ["Amazônia", "Cerrado", "
 import { getCurrencyQuotes } from "@getpanorama/data/economics/ptax";
 import { getWikipediaTrends } from "@getpanorama/data/trends";
 
-getCurrencyQuotes("USD")[0]?.rateSell; // latest closing rate, in reais
+getCurrencyQuotes("USD")[0]?.rateSell; // reais per dollar on referenceDate: the newest closing in this release, not today's
 getWikipediaTrends("pt").slice(0, 5); // last week's most read on pt.wikipedia
 ```
 

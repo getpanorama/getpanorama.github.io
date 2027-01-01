@@ -20,6 +20,29 @@ hero:
 
 import ThisWeek from "../../components/ThisWeek.astro";
 
+## Pick your path
+
+- [Spreadsheets](/docs/start/sheets/): CSV files for Excel and Google Sheets, no code.
+- [JavaScript and TypeScript](/docs/start/js/): a state and city select, exchange rates, country names.
+- [AI assistants](/docs/start/ai/): Claude, Cursor and others.
+- [Python and other languages](/docs/start/python/)
+
+## What's inside
+
+| Data | In the package |
+|---|---|
+| 250 countries and territories | `global/countries` |
+| Names in 104 languages | `global/names` |
+| Capitals, population, neighbors | `global/facts` |
+| 172,581 places, 3,803 states | `global/cities/load` |
+| Dollar, euro and 8 more, in reais | `economics/ptax` |
+| Brazilian area codes and biomes | `brazil/area-codes`, `brazil/biomes` |
+| 1,338 European regions | `europe` |
+
+All of it is also in [spreadsheets](/docs/start/sheets/). Works offline, no API key. Every dataset says where it came from. Code under Apache-2.0; data free to use with credit ([licenses](/docs/trust/licenses/)).
+
+## For developers
+
 ```sh
 npm install @getpanorama/data
 ```
@@ -30,26 +53,5 @@ import { getCountry } from
 
 getCountry("JP")?.capital; // "Tokyo"
 ```
-
-## What's inside
-
-| Data | Import from |
-|---|---|
-| 250 countries and territories | `global/countries` |
-| Names in 104 languages | `global/names` |
-| Capitals, population, neighbors | `global/facts` |
-| 172,581 places, 3,803 states | `global/cities/load` |
-| Dollar, euro and 8 more, in reais | `economics/ptax` |
-| Brazilian area codes and biomes | `brazil/area-codes`, `brazil/biomes` |
-| 1,338 European regions | `europe` |
-
-Works offline, no API key. Every dataset says where it came from. Free and open source.
-
-## Pick your path
-
-- [Spreadsheets](/docs/start/sheets/): CSV files for Excel and Google Sheets, no code.
-- [JavaScript and TypeScript](/docs/start/js/)
-- [AI assistants](/docs/start/ai/): Claude, Cursor and others.
-- [Python and other languages](/docs/start/python/)
 
 <ThisWeek />
