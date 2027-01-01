@@ -228,6 +228,8 @@ One row per place (172,388): cities and towns over 1,000 people, state and distr
   Example: GO
 - **`codigo_uf`**: Brazil only: state number IBGE uses\
   Example: 52
+- **`parte_de_outro_lugar`**: `sim` for a neighborhood or district (`tipo_geonames` PPLX) whose people are already counted in its city; leave these rows out when adding up population\
+  Example: não
 
 ### ddd-por-estado.csv
 
@@ -245,6 +247,25 @@ One row per Brazilian area code (67), from Anatel.
   Example: 1, 12
 - **`municipios_no_ddd`**: Municipalities with this area code in total\
   Example: 13
+- **`arquivo_da_fonte_atualizado_em`**: When Anatel last updated its file\
+  Example: 2019-04-09T16:41:52.000Z
+
+### ddd-por-estado-longo.csv
+
+The same area codes, one row per code and state (about 70 rows): join on `sigla_uf` without losing codes shared by two states, such as 61 (Distrito Federal and Goiás).
+
+- **`ddd`**: Area code\
+  Example: 61
+- **`codigo_iso_3166_2`**: ISO code of the state\
+  Example: BR-DF
+- **`sigla_uf`**: State abbreviation\
+  Example: DF
+- **`estado`**: State name\
+  Example: Distrito Federal
+- **`municipios_do_estado_no_ddd`**: Municipalities of this state with this area code\
+  Example: 1
+- **`ddd_de_varios_estados`**: `sim` when the code covers more than one state\
+  Example: sim
 - **`arquivo_da_fonte_atualizado_em`**: When Anatel last updated its file\
   Example: 2019-04-09T16:41:52.000Z
 

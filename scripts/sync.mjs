@@ -242,6 +242,7 @@ await writeFile(join(root, "src/release.json"), `${JSON.stringify({ version, tag
 const dictionary = await readFile(join(root, "src/content/docs/docs/start/columns.md"), "utf8");
 const metaColumns = new Set(["fonte", "fonte_dados", "snapshot_importado_em"]);
 const documented = new Set();
+const shipped = (await readdir(join(source, "downloads"))).filter((name) => name.endsWith(".csv"));
 for (const section of dictionary.split(/^### /m).slice(1)) {
   const [heading, ...lines] = section.split("\n");
   const files = [...heading.matchAll(/([\w-]+\.csv)/g)].map((match) => match[1]);
@@ -249,6 +250,8 @@ for (const section of dictionary.split(/^### /m).slice(1)) {
   const cells = lines.map((line) => line.match(/^- \*\*(`.+?)\*\*/)?.[1]).filter(Boolean);
   for (const file of files) {
     documented.add(file);
+    // A whole file documented before the release that adds it, like a column documented ahead.
+    if (!shipped.includes(file)) { console.warn(`${file}: documented ahead of ${tag}`); continue; }
     const header = (await read(`downloads/${file}`)).replace(/^\ufeff/, "").split(/\r?\n/, 1)[0].split(";").map((name) => name.replaceAll('"', ""));
     const expected = header.filter((name) => !metaColumns.has(name));
     const listed = cells.flatMap((cell) => {
@@ -264,7 +267,6 @@ for (const section of dictionary.split(/^### /m).slice(1)) {
     }
   }
 }
-const shipped = (await readdir(join(source, "downloads"))).filter((name) => name.endsWith(".csv"));
 const undocumented = shipped.filter((name) => !documented.has(name));
 if (undocumented.length) throw new Error(`docs/start/columns.md has no section for ${undocumented.join(", ")}.`);
 // The home page's table states counts by hand ("172,581 places"): keep them those of the release.
