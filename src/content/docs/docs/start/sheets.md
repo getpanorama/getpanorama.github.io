@@ -7,6 +7,7 @@ editUrl: false
 No code needed. Click a file to download it, then open it in Excel, LibreOffice or Google Sheets. Column and country names are in Portuguese.
 
 - **[paises-e-territorios.csv](https://github.com/getpanorama/panorama/releases/latest/download/paises-e-territorios.csv)**: 250 countries: names, flag, capital, currencies, languages, dialing code, neighbors, time zones, population. The capital in Portuguese is `capital_em_portugues` ("Brasília", "Cabul"); `capital` is the English spelling
+- **[estados-do-brasil.csv](https://github.com/getpanorama/panorama/releases/latest/download/estados-do-brasil.csv)**: Brazil's 27 states, one row each: capital, region, area codes (DDD), biomes, population, area
 - **[estados-e-provincias.csv](https://github.com/getpanorama/panorama/releases/latest/download/estados-e-provincias.csv)**: states and provinces of every country: capital, neighbors, coast, area, population; for Brazil also region, area codes (DDD) and biomes. Only Brazil: filter `codigo_pais` for `BR` (27 rows) and sort by `sigla_uf`
 - **[ddd-por-estado.csv](https://github.com/getpanorama/panorama/releases/latest/download/ddd-por-estado.csv)**: Brazilian area codes and their states. By city: Anatel's [PGCN.csv](https://www.anatel.gov.br/dadosabertos/PDA/Codigo_Nacional/PGCN.csv)
 - **[cotacoes-ptax-banco-central.csv](https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-banco-central.csv)**: Central Bank of Brazil exchange rates (PTAX), 10 currencies, latest day
