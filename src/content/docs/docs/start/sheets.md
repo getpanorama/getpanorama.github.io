@@ -27,6 +27,18 @@ Every column explained: [Spreadsheet columns](/docs/start/columns/).
 - **Google Sheets:** set *File > Settings > Locale* to Brazil, then *File > Import > Upload*, *Separator type: Semicolon*. Keep *Convert text to numbers* on so you can chart; turning it off keeps leading zeros but makes numbers text.
 - **Other Excel or LibreOffice:** separator `;`, decimal comma, code columns as *Text*.
 
+## Keeping a sheet up to date
+
+A linked sheet refreshes from the latest release instead of a downloaded copy. Use these addresses (the files of the latest release, as the repository holds them), with the file name from the list above:
+
+`https://raw.githubusercontent.com/getpanorama/panorama/main/downloads/paises-e-territorios.csv`
+
+- **Google Sheets:** in an empty cell, `=IMPORTDATA("https://raw.githubusercontent.com/getpanorama/panorama/main/downloads/cotacoes-ptax-banco-central.csv"; ";"; "pt_BR")`. That is the Brazil locale; with the US locale, separate the arguments with commas: `=IMPORTDATA("…", ";", "pt_BR")`. Google refreshes it about every hour. Large files (places, about 39 MB) are over Google's limit: download them.
+- **Excel:** *Data > From Web*, paste the address, then *Transform Data* and set the delimiter to semicolon. *Data > Refresh All* gets the latest release.
+- **LibreOffice Calc:** *Sheet > Link to External Data*, paste the address, separator `;`.
+
+The files change only when a release comes out, usually every two weeks.
+
 Dialing codes have no plus sign (`55`, `1 876`) so spreadsheets don't treat them as math.
 
 ## Brazil: joining with IBGE
