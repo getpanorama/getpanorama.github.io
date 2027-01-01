@@ -7,6 +7,7 @@ import { administrativeDivisions } from "@getpanorama/data/global/divisions";
 import { getCurrencyQuotes } from "@getpanorama/data/economics/ptax";
 import { getCountryCapitalNames } from "@getpanorama/data/global/names";
 import { getCountryConventions } from "@getpanorama/data/global/conventions";
+import { loadCities } from "@getpanorama/data/global/cities/load";
 import release from "../release.json";
 
 if (pkg.version !== release.version) {
@@ -42,6 +43,13 @@ for (const country of countries) {
 const regionCodes = new Set(countries.flatMap((country) => { const c = getCountryConventions(country.codes.iso2); return [c?.region?.code, c?.subregion?.code].filter(Boolean) as string[]; }));
 const regionsPt = Object.fromEntries([...regionCodes].map((code) => [code, new Intl.DisplayNames(["pt-BR"], { type: "region" }).of(code)]).filter(([code, name]) => name && name !== code));
 const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => owners.size === 1).map(([name, owners]) => [name, [...owners][0]]));
+// Each country's capital as a place (GeoNames' one PPLC), for "Londres" to offer the city too and for the capital's
+// clock on a country with several time zones: [place ID, name, time zone].
+const capitalPlaces: Record<string, [string, string, string]> = {};
+for (const country of countries) {
+  const seats = (await loadCities(country.codes.iso2)).filter((place) => place.featureCode === "PPLC");
+  if (seats.length === 1) capitalPlaces[country.codes.iso2] = [`place:${country.codes.iso2}:${seats[0].sourceId}`, seats[0].name, seats[0].timezone];
+}
 ---
 <div class="explore">
   <input id="explore-q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"
@@ -49,7 +57,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
   <p id="explore-hint" class="hint">Countries, capitals and states, in English or Portuguese, Brazilian cities and area codes. Try {examples.map((name, index) => <>{index > 0 && ", "}<a href={`?q=${encodeURIComponent(name)}`} data-q={name}>{name}</a></>)}.</p>
   <p id="explore-others" class="others" hidden></p>
   <div id="explore-result" aria-live="polite"></div>
-  <script type="application/json" id="explore-data" set:html={JSON.stringify({ rates, namesakes, places, capitals, regionsPt })} />
+  <script type="application/json" id="explore-data" set:html={JSON.stringify({ rates, namesakes, places, capitals, capitalPlaces, regionsPt })} />
   <p class="footer" data-imported={manifest.importedAt}>Panorama {pkg.version}, data as of {month}. <a href="/docs/start/sheets/">Download the spreadsheets</a>.</p>
 </div>
 
@@ -66,6 +74,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     namesakes: { folded: string; code: string; name: string; countryCode: string }[];
     places: string;
     capitals: Record<string, string>;
+    capitalPlaces: Record<string, [string, string, string]>;
     regionsPt: Record<string, string>;
   };
   const rateOf = new Map(data.rates.map((rate) => [rate.code, rate]));
@@ -78,7 +87,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     "Driving side": "Mão de direção", Left: "Esquerda", Right: "Direita", "Highest point": "Ponto mais alto", "UN region": "Região (ONU)",
     "Week starts": "Semana começa", Clock: "Relógio", "12-hour (1:00 PM)": "12 horas (1:00 PM)", "24-hour (13:00)": "24 horas (13:00)",
     Units: "Unidades", "States and provinces": "Estados e províncias", Region: "Região", "Also borders": "Faz fronteira também com",
-    Coast: "Litoral", Yes: "Sim", No: "Não", None: "Nenhum", "Area codes (DDD)": "DDD", "Area codes in the state": "DDDs do estado", "Local time now": "Hora local agora", Biomes: "Biomas", Kind: "Tipo", Municipality: "Município",
+    Coast: "Litoral", Yes: "Sim", No: "Não", None: "Nenhum", "Area codes (DDD)": "DDD", "Area codes in the state": "DDDs do estado", "Local time now": "Hora local agora", "Largest places": "Maiores cidades", Biomes: "Biomas", Kind: "Tipo", Municipality: "Município",
     Coordinates: "Coordenadas", "Exchange rates": "Cotações", "Which one?": "Qual deles?", "Also: ": "Também: ",
     "National capital": "Capital do país", "State capital": "Capital de estado", "Seat of a municipality": "Sede de município",
     "Neighborhood or district": "Bairro ou distrito", "Town or city": "Cidade ou vila", "Official regions": "Regiões oficiais",
@@ -191,8 +200,26 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
       }
       dl.append(dt, dd);
     }
-    result.replaceChildren(heading, sub, dl);
+    // A credit line to copy, from the sources of the rows shown.
+    const credits = [...new Set(rows.filter(([, value]) => value !== null && value !== undefined && value !== "").map(([, , source]) => creditOf(source ?? "")).filter(Boolean))] as string[];
+    const cite = document.createElement("p");
+    cite.className = "cite";
+    if (credits.length) {
+      const joined = credits.length > 1 ? `${credits.slice(0, -1).join(", ")} ${pt ? "e" : "and"} ${credits.at(-1)}` : credits[0];
+      cite.textContent = pt ? `Como citar: "Fonte: ${joined}, via Panorama."` : `How to cite: "Source: ${joined}, via Panorama."`;
+    }
+    result.replaceChildren(heading, sub, dl, ...(credits.length ? [cite] : []));
     return dl;
+  }
+  function creditOf(source: string) {
+    if (/^GeoNames/.test(source)) return "GeoNames (CC BY 4.0)";
+    if (/^Wikidata/.test(source)) return "Wikidata";
+    if (/Natural Earth/.test(source)) return "Natural Earth";
+    if (/CLDR/.test(source)) return "Unicode CLDR";
+    if (/PTAX/.test(source)) return "Banco Central do Brasil (PTAX)";
+    if (/^Anatel/.test(source)) return "Anatel";
+    if (/IBGE/.test(source)) return "IBGE";
+    return undefined;
   }
 
   let token = 0;
@@ -247,7 +274,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
       ["Currency", list(currencies), "GeoNames"],
       ["Calling code", list([...country.callingCodes]), "GeoNames"],
       ["Time zones", offsets(country.timeZones), "IANA"],
-      ["Local time now", localTime(country.timeZones), pt ? "relógio deste aparelho" : "this device's clock"],
+      ["Local time now", localTime(country.timeZones) ?? (data.capitalPlaces[iso2] ? `${localTime([data.capitalPlaces[iso2][2]])} (${capitals[0] ?? data.capitalPlaces[iso2][1]})` : null), pt ? "relógio deste aparelho" : "this device's clock"],
       ["Neighbors", links(neighbours) ?? (country.neighbourCodes.length === 0 ? t("None by land") : null), "GeoNames"],
       ["Driving side", facts?.drivingSide ? t(facts.drivingSide === "left" ? "Left" : "Right") : null, "Wikidata"],
       ["Highest point", highest ? `${highest}${elevation ? `, ${number(elevation)} m` : ""}` : null, "Wikidata"],
@@ -268,10 +295,14 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     const country = getCountry(countryCode);
     if (!division || !country || current !== token) return;
     const brazil = countryCode === "BR" && division.isoCode;
-    const [capital, areaCodes, biomes] = await Promise.all([
+    // Brazil's largest places (its cities load with most searches anyway); neighborhoods (PPLX) left out.
+    const largest = brazil ? citiesModule().then((module) => module.loadCities("BR")).then((all) => all.filter((place) => place.administrativeCodes.level1 === division.admin1Code && place.featureCode !== "PPLX" && place.population)
+      .sort((a, b) => (b.population ?? 0) - (a.population ?? 0)).slice(0, 5)) : Promise.resolve([]);
+    const [capital, areaCodes, biomes, topPlaces] = await Promise.all([
       names.getDivisionCapitalName(code, brazil || pt ? "pt-BR" : "en"),
       brazil ? areaCodesModule().then((module) => module.getAreaCodesByState(division.isoCode!).map((row) => row.areaCode)) : undefined,
       brazil ? biomesModule().then((module) => module.getBiomesByState(division.isoCode!).map((biome) => `${biome.name}${biome.names.en && biome.names.en !== biome.name ? ` (${biome.names.en})` : ""}`)) : undefined,
+      largest,
     ]);
     if (current !== token) return;
     const byCode = await divisionLabels(divisions);
@@ -294,6 +325,7 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
       ["Also borders", links(abroad), "Natural Earth"],
       ["Coast", facts?.coastal === null || facts?.coastal === undefined ? null : t(facts.coastal ? "Yes" : "No"), "Natural Earth"],
       ["Area codes (DDD)", areaCodes?.length ? areaCodes.join(", ") : null, "Anatel"],
+      ["Largest places", topPlaces.length ? links(topPlaces.map((place) => ({ text: `${place.name} (${number(place.population!)})`, id: `place:BR:${place.sourceId}` }))) : null, pt ? "GeoNames; ano varia, não é censo" : "GeoNames; year varies, not a census"],
       ["Biomes", biomes?.length ? biomes.join(", ") : null, pt ? "Panorama, a partir do mapa do IBGE de 2019" : "Panorama, from IBGE's 2019 map"],
       // A one-zone country gives the zone of all its states; Brazil's come from the fixed list above.
       ["Time zones", country.timeZones.length === 1 ? offsets(country.timeZones) : brazil && division.isoCode ? offsets(brazilZones[division.isoCode] ?? ["America/Sao_Paulo"]) : null, "IANA"],
@@ -360,6 +392,30 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     ]);
   }
 
+  // "100 dólares em reais", "quanto vale 50 euros": an amount at the latest PTAX closing.
+  function amountQuery(folded: string): { value: number; code: string } | undefined {
+    const match = /^(?:quanto (?:vale|valem|e|sao|da|dao) |how much (?:is|are) |converter |convert )?(\d+(?:[.,]\d+)?) (.+?)(?: (?:em|para|pra|in|to) (?:reais|real|brl))?$/.exec(folded.replace(/[?!]+$/, "").trim());
+    if (!match) return undefined;
+    const code = currencyOf.get(match[2]) ?? currencyOf.get(match[2].replace(/s$/, ""));
+    const value = Number(match[1].replace(",", "."));
+    return code && Number.isFinite(value) ? { value, code } : undefined;
+  }
+  function showAmount(value: number, code: string) {
+    token++;
+    const rate = data.rates.find((item) => item.code === code);
+    if (!rate) return;
+    const name = new Intl.DisplayNames([locale()], { type: "currency" }).of(code) ?? code;
+    const money = (amount: number) => `R$ ${amount.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const source = document.createElement("a");
+    source.href = "/docs/datasets/bcb-ptax/";
+    source.textContent = "Banco Central PTAX";
+    const subtitle = document.createElement("span");
+    subtitle.append(pt ? `Na taxa de venda de ${day(rate.date)} (${reais(rate.sell)} por unidade), o último fechamento desta versão, não necessariamente o de hoje. ` : `At the selling rate of ${day(rate.date)} (${reais(rate.sell)} per unit), this version's latest closing, not necessarily today's. `, source, ".");
+    render(`${value.toLocaleString(pt ? "pt-BR" : "en-US")} ${code} = ${money(value * rate.sell)}`, subtitle, [
+      [pt ? "Moeda" : "Currency", `${name} (${code})`, "PTAX"],
+    ]);
+  }
+
   function showRates() {
     token++;
     const currencyName = new Intl.DisplayNames([locale()], { type: "currency" });
@@ -402,12 +458,14 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     const stateCodes = countryCode === "BR" && division?.isoCode ? (await areaCodesModule()).getAreaCodesByState(division.isoCode).map((row) => row.areaCode) : [];
     if (current !== token) return;
     // A capital found by its Portuguese name ("Munique") keeps both names, as countries do.
-    const portuguese = pt && divisionNamesPt ? (await divisionNamesPt).places.find((row) => row[1] === id)?.[0] : undefined;
+    const capitalOf = data.capitalPlaces[countryCode]?.[0] === id;
+    const portuguese = !pt ? undefined : capitalOf ? (await (await namesModule()).getCountryCapitalNames(countryCode, "pt-BR"))[0]
+      : divisionNamesPt ? (await divisionNamesPt).places.find((row) => row[1] === id)?.[0] : undefined;
     if (current !== token) return;
-    render(portuguese ? `${portuguese} · ${place.name}` : place.name, subtitle, [
+    render(portuguese && fold(portuguese) !== fold(place.name) ? `${portuguese} · ${place.name}` : place.name, subtitle, [
       ["Kind", t(placeKinds[place.featureCode] ?? "Town or city"), "GeoNames"],
       ["Municipality", place.administrativeLevel2Name && place.administrativeLevel2Name !== place.name ? place.administrativeLevel2Name : null, "GeoNames"],
-      ["Population", place.population ? number(place.population) : null, "GeoNames"],
+      ["Population", place.population ? number(place.population) : null, pt ? "GeoNames; ano varia, não é censo" : "GeoNames; year varies, not a census"],
       ["Time zone", `${offsets([place.timezone])} (${place.timezone})`, "IANA"],
       ["Local time now", localTime([place.timezone]), pt ? "relógio deste aparelho" : "this device's clock"],
       ["Coordinates", coordinates, "GeoNames"],
@@ -466,6 +524,9 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
       const names = [...await (await namesModule()).getCountryCapitalNames(capitalOf, locale()), ...await (await namesModule()).getCountryCapitalNames(capitalOf, "en")];
       const capital = names.find((name) => fold(name) === folded) ?? query.trim();
       ranked.push({ hit: { kind: "country", code: capitalOf, name: country.name, flag: country.flagEmoji, capital }, rank: 0 });
+      // And the city itself: a population or a clock asked of "Londres" is the city's, not the country's.
+      const seat = data.capitalPlaces[capitalOf];
+      if (seat) ranked.push({ hit: { kind: "place", code: seat[0], name: capital, country: country.name, flag: country.flagEmoji }, rank: 0 });
     }
     for (const namesake of data.namesakes) {
       if (namesake.folded === folded) ranked.push({ hit: { kind: "division", code: namesake.code, name: namesake.name, country: getCountry(namesake.countryCode, { locale: locale() })?.name ?? namesake.countryCode, flag: flagOf(namesake.countryCode) }, rank: 0 });
@@ -546,11 +607,24 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
 
   // Questions typed in Portuguese or English: "capital da China", "população do Brasil", "cotação do dólar", "moeda
   // do Japão" keep only the place (or the currency word); the card shows those facts anyway.
-  const leading = /^(?:(?:qual|quais) (?:e|sao) (?:a|o|as|os) )?(?:capital|capitais|populacao|habitantes|moeda|idioma|idiomas|lingua|fuso|fusos|fuso horario|bandeira|area|ddd|bioma|biomas|estados|cotacao|cambio|valor|preco|population|capital city|currency|language|languages|flag|time zone|states|price|rate)(?: (?:da|do|de|das|dos|of|in|the|of the))? /;
+  // Longest first, so "fuso horario de" is not read as "fuso" and "horario de".
+  const topics = ["paises que fazem fronteira com", "paises vizinhos de", "faz fronteira com", "fronteira com", "fronteiras de", "vizinhos de", "vizinhos do", "vizinhos da",
+    "maior cidade", "maiores cidades", "cidades", "fuso horario", "fusos horarios", "capital city", "time zone", "time zones", "neighbors of", "neighbours of", "largest city", "cities in", "cities of",
+    "capital", "capitais", "populacao", "habitantes", "moeda", "idioma", "idiomas", "lingua", "fuso", "fusos", "bandeira", "area", "ddd", "bioma", "biomas", "estados", "cotacao", "cambio",
+    "valor", "preco", "population", "currency", "language", "languages", "flag", "states", "price", "rate", "neighbors", "neighbours"];
+  const leading = new RegExp(`^(?:(?:qual|quais) (?:e|sao) (?:a|o|as|os) )?(?:${topics.join("|")})(?: (?:da|do|de|das|dos|of|in|the|of the|o|a|os|as|em|no|na))*(?: (?:o|a|os|as|the))? `);
+  // "cidade de São Paulo", "São Paulo cidade": the person says which one they mean.
+  let wants: "place" | "division" | undefined;
   const question = (text: string) => {
-    const bare = fold(text).replace(/[?!.]+$/, "").trim();
+    wants = undefined;
+    let bare = fold(text).replace(/[?!.]+$/, "").trim();
+    bare = bare.replace(/ (?:hoje|agora|atual|today|now)$/, "");
+    const city = /^(?:a )?cidade (?:de|do|da) (.+)$|^(.+) (?:cidade|city)$|^(?:city of) (.+)$/.exec(bare);
+    const state = /^(?:o )?estado (?:de|do|da) (.+)$|^(.+) (?:estado|state)$|^(?:state of) (.+)$/.exec(bare);
+    if (city) { wants = "place"; bare = city[1] ?? city[2] ?? city[3]; }
+    else if (state) { wants = "division"; bare = state[1] ?? state[2] ?? state[3]; }
     const stripped = bare.replace(/^(?:(?:que horas sao|que hora e|hora(?: local)?(?: agora)?|horario) (?:em|no|na|nos|nas|de|do|da)|what time is it in|(?:local |current )?time (?:now )?in) /, "").replace(leading, "").trim();
-    return stripped && stripped !== bare ? stripped : text;
+    return stripped || (wants ? bare : text);
   };
 
   // "Londres, Reino Unido", "Campinas, SP", "Springfield, US": when the whole query finds nothing, the part after the last
@@ -593,6 +667,13 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     const query = question(typedQuery);
     const current = ++typed;
     hint.hidden = query.trim() !== "";
+    const amount = amountQuery(fold(typedQuery));
+    if (amount) {
+      others.hidden = true;
+      if (push) history.replaceState({ q: typedQuery }, "", `?q=${encodeURIComponent(typedQuery)}`);
+      showAmount(amount.value, amount.code);
+      return;
+    }
     const onDate = rateQuery(query);
     if (onDate) {
       others.hidden = true;
@@ -612,7 +693,9 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
     if (current !== typed) return;
     if (push) history.replaceState({ q: typedQuery }, "", typedQuery ? `?q=${encodeURIComponent(typedQuery)}` : location.pathname);
     const seen = new Set<string>();
-    const hits = ranked.filter((item) => !seen.has(item.hit.code) && seen.add(item.hit.code));
+    const unique = ranked.filter((item) => !seen.has(item.hit.code) && seen.add(item.hit.code));
+    const chosen = wants ? unique.filter((item) => item.hit.kind === wants) : [];
+    const hits = chosen.length ? chosen.map((item, index) => ({ ...item, rank: index ? Math.max(item.rank, 1) : 0 })) : unique;
     if (!hits.length) {
       others.hidden = true;
       others.replaceChildren();
@@ -702,6 +785,9 @@ const capitals = Object.fromEntries([...capitalOwners].filter(([, owners]) => ow
   }
   input:focus { outline: 2px solid var(--sl-color-accent); outline-offset: 1px; border-color: transparent; }
   .hint, .others, .footer, :global(.explore .sub) { color: var(--sl-color-gray-3); font-size: var(--sl-text-sm); }
+  /* On this page the box below is the search: the header's documentation search would be a second, different one. */
+  :global(header site-search) { display: none; }
+  :global(.explore .cite) { color: var(--sl-color-gray-3); font-size: var(--sl-text-xs); margin-top: 1rem; user-select: all; }
   .hint, .others { margin-top: 0.6rem; }
   #explore-result { margin-top: 1.5rem; min-height: 4rem; }
   #explore-result :global(h2) { font-size: var(--sl-text-2xl); margin: 0; }
