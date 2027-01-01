@@ -6,8 +6,8 @@ editUrl: false
 
 No code needed. Click a file to download it, then open it in Excel, LibreOffice or Google Sheets. Column and country names are in Portuguese.
 
-- **[paises-e-territorios.csv](https://github.com/getpanorama/panorama/releases/latest/download/paises-e-territorios.csv)**: 250 countries: names, flag, capital, currencies, languages, dialing code, neighbors, time zones, population
-- **[estados-e-provincias.csv](https://github.com/getpanorama/panorama/releases/latest/download/estados-e-provincias.csv)**: states and provinces of every country: capital, neighbors, coast, area, population; for Brazil also region, area codes (DDD) and biomes
+- **[paises-e-territorios.csv](https://github.com/getpanorama/panorama/releases/latest/download/paises-e-territorios.csv)**: 250 countries: names, flag, capital, currencies, languages, dialing code, neighbors, time zones, population. The capital in Portuguese is `capital_em_portugues` ("Brasília", "Cabul"); `capital` is the English spelling
+- **[estados-e-provincias.csv](https://github.com/getpanorama/panorama/releases/latest/download/estados-e-provincias.csv)**: states and provinces of every country: capital, neighbors, coast, area, population; for Brazil also region, area codes (DDD) and biomes. Only Brazil: filter `codigo_pais` for `BR` (27 rows) and sort by `sigla_uf`
 - **[ddd-por-estado.csv](https://github.com/getpanorama/panorama/releases/latest/download/ddd-por-estado.csv)**: Brazilian area codes and their states. By city: Anatel's [PGCN.csv](https://www.anatel.gov.br/dadosabertos/PDA/Codigo_Nacional/PGCN.csv)
 - **[cotacoes-ptax-banco-central.csv](https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-banco-central.csv)**: Central Bank of Brazil exchange rates (PTAX), 10 currencies, latest day
 - **[cotacoes-ptax-historico.csv](https://github.com/getpanorama/panorama/releases/latest/download/cotacoes-ptax-historico.csv)**: the same, every business day of the last 365 days
@@ -54,7 +54,8 @@ Before you publish:
 
 - Places file: drop rows with `tipo_geonames` = `PPLX` (neighborhoods) before adding up populations.
 - `populacao_informada_pela_fonte_ano_varia` comes from GeoNames, with varying years. Not a census.
-- `populacao_wikidata` (countries, states) is Wikidata's latest figure, year in `ano_da_populacao_wikidata`. Not a census: for Brazil, use IBGE.
+- `populacao_wikidata` (countries, states) is Wikidata's latest figure, year in `ano_da_populacao_wikidata`: years differ from row to row, so compare years before comparing populations. For Brazilian states most figures are IBGE's 2022 census, as Wikidata republishes it, and a few are newer IBGE estimates. For an official table, use IBGE's SIDRA.
+- `area_km2` also comes from Wikidata and can differ from IBGE's current figure (Acre's, for one): for official areas, use IBGE.
 - States: `capital` is empty where sources disagree; `fonte_da_capital` says the source. `biomas` is alphabetical, not by area.
 
 ## Credit
