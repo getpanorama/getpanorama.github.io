@@ -29,6 +29,8 @@ await getRate("USD");                              // reais per dollar, newest i
 await getAreaCode("(21) 99999-0000");              // DDD 21, Rio de Janeiro
 ```
 
+Calculated, with no data files: `getSunTimes(city, date)` (sunrise and sunset on the local clock), `getDistance(a, b)`, `getCities("BR", { near: city })` (nearest first) and `getHolidays("BR", 2027)`.
+
 Each function loads only its own data, the first time you call it. A wrong country, state, currency or option is an error that says what to pass, not an empty list. More, by level: [snippets](/docs/snippets/).
 
 ## Without await
