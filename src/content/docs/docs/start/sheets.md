@@ -4,6 +4,8 @@ description: CSV files for Excel, LibreOffice and Google Sheets, and the weekly 
 editUrl: false
 ---
 
+**Em português:** clique num arquivo para baixar e abra no Excel, LibreOffice ou Google Sheets. As colunas e os nomes estão em português; o separador é o ponto e vírgula e o decimal usa vírgula, como o Excel em português espera. Quem citar está em LICENCAS.md, na lista abaixo.
+
 No code needed. Click a file to download it, then open it in Excel, LibreOffice or Google Sheets. Column and country names are in Portuguese.
 
 - **[paises-e-territorios.csv](https://github.com/getpanorama/panorama/releases/latest/download/paises-e-territorios.csv)**: 250 countries: names, flag, capital, currencies, languages, dialing code, neighbors, time zones, population. The capital in Portuguese is `capital_em_portugues` ("Brasília", "Cabul"); `capital` is the English spelling
@@ -18,7 +20,7 @@ No code needed. Click a file to download it, then open it in Excel, LibreOffice 
 - **[lugares-povoados-do-mundo.csv](https://github.com/getpanorama/panorama/releases/latest/download/lugares-povoados-do-mundo.csv)**: every place over 1,000 people (about 39 MB)
 - **[LICENCAS.md](https://github.com/getpanorama/panorama/releases/latest/download/LICENCAS.md)**: who to credit for each file
 
-Files are a snapshot from the release date and do not update by themselves. A data release usually comes out every two weeks; these links always get the latest. For today's exchange rate, see the Central Bank's site.
+Files are a snapshot from the release date and do not update by themselves. New releases have no fixed schedule; these links always get the latest. For today's exchange rate, see the Central Bank's site.
 
 Every column explained: [Spreadsheet columns](/docs/start/columns/).
 
