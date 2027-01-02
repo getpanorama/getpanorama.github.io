@@ -8,7 +8,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: "Panorama",
-      description: "Reference data you can cite: countries, cities, time zones, exchange rates and weekly trends for JavaScript and TypeScript. Offline, typed and sourced.",
+      description: "Brazil and every country, ready to cite: states, cities, area codes (DDD), exchange rates (PTAX) and 250 countries. For JavaScript, TypeScript, spreadsheets and AI assistants. Offline, typed, with sources.",
       logo: { src: "./src/assets/mark.svg" },
       favicon: "/favicon.svg",
       head: [
@@ -23,7 +23,7 @@ export default defineConfig({
           attrs: { type: "application/ld+json" },
           content: JSON.stringify({
             "@context": "https://schema.org", "@type": "SoftwareSourceCode", name: "Panorama (@getpanorama/data)",
-            description: "Reference data you can cite: countries, cities, time zones, exchange rates and weekly trends for JavaScript and TypeScript, offline, typed and sourced.",
+            description: "Brazil and every country, ready to cite: states, cities, area codes (DDD), exchange rates (PTAX) and 250 countries, for JavaScript, TypeScript, spreadsheets and AI assistants; offline, typed, with sources.",
             codeRepository: "https://github.com/getpanorama/panorama", url: "https://getpanorama.github.io", license: "https://www.apache.org/licenses/LICENSE-2.0",
             programmingLanguage: "TypeScript", runtimePlatform: "Node.js", sameAs: ["https://www.npmjs.com/package/@getpanorama/data"],
           }),
