@@ -38,25 +38,29 @@ export default defineConfig({
       pagination: true,
       sidebar: [
         { label: "Explore", slug: "explore" },
+        { label: "Latest week", slug: "this-week" },
         {
           label: "Start",
           items: [
-            { label: "Overview", slug: "docs/start" },
+            { label: "Start here", slug: "docs/start" },
             { label: "JavaScript and TypeScript", slug: "docs/start/js" },
             { label: "AI assistants (MCP)", slug: "docs/start/ai" },
+            { label: "For AI agents", slug: "docs/agents" },
             { label: "Spreadsheets and newsrooms", slug: "docs/start/sheets" },
-            { label: "Spreadsheet columns", slug: "docs/start/columns" },
             { label: "Python and other languages", slug: "docs/start/python" },
           ],
         },
-        { label: "Recipes", slug: "docs/recipes" },
-        { label: "Datasets", items: [{ autogenerate: { directory: "docs/datasets" } }] },
+        {
+          label: "Guides",
+          items: [{ label: "Recipes", slug: "docs/recipes" }],
+        },
         {
           label: "Reference",
           items: [
-            { label: "API", slug: "docs/api" },
+            { label: "API reference", slug: "docs/api" },
             { label: "CLI and MCP", slug: "docs/cli" },
-            { label: "For AI agents", slug: "docs/agents" },
+            { label: "Spreadsheet columns", slug: "docs/start/columns" },
+            { label: "Datasets", items: [{ autogenerate: { directory: "docs/datasets" } }] },
           ],
         },
         {
@@ -67,7 +71,6 @@ export default defineConfig({
             { label: "Versioning", slug: "docs/trust/versioning" },
           ],
         },
-        { label: "Latest week", slug: "this-week" },
         { label: "Changelog", slug: "docs/changelog" },
       ],
     }),
