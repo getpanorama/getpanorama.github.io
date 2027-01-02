@@ -276,8 +276,8 @@ if (undocumented.length) throw new Error(`docs/start/columns.md has no section f
   const cityCounts = (await readJson("datasets/geography/global-cities/manifest.json")).counts;
   const count = (value) => value.toLocaleString("pt-BR");
   const before = await readFile(home, "utf8");
-  const row = `| ${count(cityCounts.places)} cidades e lugares, ${count(cityCounts.administrativeDivisions)} estados e províncias |`;
-  const after = before.replace(/\| [\d.]+ cidades e lugares, [\d.]+ estados e províncias \|/, row);
+  const row = `- ${count(cityCounts.places)} cidades e lugares, ${count(cityCounts.administrativeDivisions)} estados e províncias`;
+  const after = before.replace(/^- [\d.]+ cidades e lugares, [\d.]+ estados e províncias$/m, row);
   if (after === before && !before.includes(row)) throw new Error("index.mdx has no \"N cidades e lugares, N estados e províncias\" row; update scripts/sync.mjs.");
   if (after !== before) await writeFile(home, after);
 }
