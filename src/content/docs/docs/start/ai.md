@@ -45,7 +45,7 @@ Ask "Using Panorama, what were the most read articles on the Portuguese Wikipedi
 ## Try asking
 
 - "Quais estados usam o DDD 61?"
-- "Quanto estava o dólar no Natal de 2025?"
+- "Quanto estava o dólar no Natal de 2026?"
 - "Which countries use the euro, and what is each called in Japanese?"
 - "Quais estados fazem divisa com Mato Grosso, e em quais biomas ele está?"
 

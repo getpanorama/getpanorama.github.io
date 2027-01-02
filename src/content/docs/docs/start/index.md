@@ -4,7 +4,7 @@ description: What Panorama is, what it is not, and where to go next.
 editUrl: false
 ---
 
-Panorama is reference data in one npm package: countries, states, cities, names in 104 languages, time zones, exchange rates, Brazilian area codes and biomes, European regions and the week's trends on Wikipedia and in the news.
+Panorama is reference data in one npm package: Brazil's states, cities, area codes (DDD) and exchange rates (PTAX), and 250 countries with their states, cities, names in 104 languages and time zones. Also European regions and the week's trends on Wikipedia and in the news.
 
 It works offline, with no key. Each dataset lists its source, date and license.
 
